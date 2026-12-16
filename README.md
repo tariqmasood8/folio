@@ -41,6 +41,8 @@ last modified, and switch between list and grid view.
 - **Google Drive:** with Google Drive for desktop installed and signed in, click *Save new projects in Google Drive* in
   the Google Drive box. Projects then sync to every computer signed in to the same Google account. Use **⋯ → Copy to
   Google Drive** for existing projects. Saved Claude chats stay on each computer.
+- At the bottom left, one line says whether Folio found every program it uses (LaTeX, BibTeX/Biber, Pandoc, Quarto, R, RStudio,
+  Claude Code, Codex); a missing one is named in red. Click the line for the full list.
 - To come back to the start page from a project, click **All projects** at the top left (or use the project menu).
   Press **Esc** to return to the open project.
 
