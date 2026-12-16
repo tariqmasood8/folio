@@ -1,0 +1,64 @@
+Folio - third-party notices
+==========================
+
+Folio itself is licensed under the MIT License (see LICENSE), copyright (c) 2026
+Dr. Tariq Masood, Aligarh Muslim University, Aligarh.
+
+The Folio installer includes the following open-source components. Each remains
+under its own licence and belongs to its authors. The full licence texts of the
+components marked [*] are installed in the "licenses" folder of the Folio
+installation.
+
+Component                  Version   Licence                Copyright / source
+-------------------------  --------  ---------------------  ----------------------------------------------
+Monaco Editor [*]          0.52.2    MIT                    (c) Microsoft Corporation
+                                                            https://github.com/microsoft/monaco-editor
+PDF.js (pdfjs-dist) [*]    4.10.38   Apache License 2.0     (c) Mozilla Foundation and contributors
+                                                            https://github.com/mozilla/pdf.js
+KaTeX [*]                  0.16.47   MIT                    (c) Khan Academy and other contributors
+                                                            https://github.com/KaTeX/KaTeX
+Typo.js                    1.2.4     BSD-3-Clause           (c) Christopher Finke
+                                                            https://github.com/cfinke/Typo.js
+dictionary-en [*]          4.0.0     MIT AND BSD (SCOWL)    (c) Titus Wormer; word list (c) Kevin Atkinson
+dictionary-en-gb [*]       3.0.0     MIT AND BSD (SCOWL)    and others (SCOWL / Hunspell English dictionaries)
+                                                            https://github.com/wooorm/dictionaries
+Node.js (node.exe)         24.x      MIT                    (c) Node.js contributors and Joyent, Inc.
+                                                            https://github.com/nodejs/node/blob/main/LICENSE
+APA and IEEE citation      -         CC BY-SA 3.0           Citation Style Language project contributors
+styles (assets/csl)                                         https://citationstyles.org
+
+Typo.js is distributed under the following licence:
+
+  Copyright (c) Christopher Finke
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+    * Neither the name of the author nor the names of its contributors may be
+      used to endorse or promote products derived from this software without
+      specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+  LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+  PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+  LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+  NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
+  EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+The citation styles in assets/csl are licensed under the Creative Commons
+Attribution-ShareAlike 3.0 Unported licence
+(https://creativecommons.org/licenses/by-sa/3.0/). Folio's copy of apa.csl was
+changed (line spacing removed); the changed file is shared under the same licence.
+
+Folio works with programs you install yourself (MiKTeX, Pandoc, Quarto, R,
+RStudio, Claude Code, OpenAI Codex CLI, Google Drive for desktop). They are not
+part of Folio and are covered by their own licences and terms.

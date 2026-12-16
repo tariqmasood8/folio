@@ -1,0 +1,22 @@
+# Folio source repository (local, personal). Generated or downloadable things are not stored.
+
+# installer builds and release copies (build-installer.ps1 recreates dist/)
+dist/
+Folio Installer/
+*.zip
+
+# downloaded packages (npm install recreates them; the installer build needs them)
+node_modules/
+
+# LaTeX build leftovers (the guide PDFs themselves ARE kept: the installer packs the User Guide PDF)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Folio's own per-project caches and editor/tool folders
+.latexstudio/
+.claude/
+.vscode/
+Thumbs.db

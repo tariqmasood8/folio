@@ -1,0 +1,323 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs,tabularx,array}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{3B5BDB}
+\definecolor{boxbg}{HTML}{F1F3F9}
+\definecolor{warnbg}{HTML}{FFF6E0}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.5em}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\cmd}[1]{\colorbox{boxbg}{\texttt{#1}}}
+\newcommand{\ui}[1]{\textsf{\textbf{#1}}}
+\newcommand{\key}[1]{\texttt{#1}}
+\newcommand{\notebox}[2][boxbg]{\par\noindent\colorbox{#1}{\parbox{\dimexpr\linewidth-2\fboxsep}{\raggedright\vspace{2pt}#2\vspace{2pt}}}\par}
+\newcommand{\version}{1.2.0}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gray}Folio --- Installation Guide}
+\fancyhead[R]{\small\color{gray}Version \version}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries\color{accent} Folio}\\[4pt]
+  {\Large Installation Guide}\\[6pt]
+  {\color{gray} Version \version \quad$\cdot$\quad Windows 10/11 (64-bit)}\\[4pt]
+  {\color{gray}Developed by \textbf{Dr.\ Tariq Masood}, Aligarh Muslim University, Aligarh}
+\end{center}
+\vspace{0.6em}
+
+Folio is a desktop writing studio for academic work on Windows. You write \textbf{LaTeX}, \textbf{Markdown},
+\textbf{Quarto} or \textbf{R Markdown}, compile to \textbf{PDF}, \textbf{Word (.docx)} or \textbf{HTML} with the
+software on your own computer, and an AI assistant, \textbf{Claude}, can read, explain, fix and edit your document.
+
+\notebox{\textbf{In short:} install \textbf{MiKTeX} and, for the assistant, \textbf{Claude Code}
+(Section~\ref{sec:prereq}), then run \texttt{Folio-Setup-\version.exe} (Section~\ref{sec:install}).
+Pandoc (Word output), Quarto and R (data documents), Google Drive and Zotero are optional.
+A detailed guide to \emph{using} Folio is in \textbf{Folio - User Guide.pdf}; it is installed with Folio, so inside Folio you can
+open it at any time by pressing \key{F1}.
+The Claude panel needs a \emph{paid} Claude plan; everything else works without one.}
+
+\tableofcontents
+
+\section{System requirements}
+\begin{itemize}
+  \item Windows 10 or Windows 11, 64-bit.
+  \item Microsoft Edge (included with Windows) or Google Chrome. Folio opens in its own app window using Edge or
+        Chrome, so you won't see a normal browser tab.
+  \item About 160\,MB of disk space for Folio, plus space for MiKTeX (1--4\,GB depending on packages).
+  \item An internet connection for the Claude assistant and for MiKTeX to download missing packages.
+        Compiling itself works offline.
+  \item No administrator rights are needed: Folio installs for the current user only.
+\end{itemize}
+
+\section{Prerequisites}\label{sec:prereq}
+Install the ones you need \emph{before} Folio. The installer checks for MiKTeX and Claude Code at the end, and Folio's
+start page shows which tools it found.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l l L@{}}
+\toprule
+\textbf{Software} & \textbf{Needed?} & \textbf{What it is used for}\\
+\midrule
+MiKTeX (or TeX Live) & Required & Compiles LaTeX to PDF (pdfLaTeX, XeLaTeX, LuaLaTeX, BibTeX, Biber), and the PDFs of Markdown, Quarto and R Markdown documents.\\
+Claude Code + a \emph{paid} Claude plan & For the assistant & Powers the Claude panel. Without it, everything else still works.\\
+Pandoc & Optional & Word (.docx) output. Already present if you have RStudio or Quarto.\\
+Quarto, R (+ RStudio) & Optional & Quarto (.qmd) and R Markdown (.Rmd) documents with R code.\\
+Google Drive for desktop & Optional & Keeps your projects in sync between computers.\\
+Zotero & Optional & Your reference library, for inserting citations.\\
+Git for Windows & Optional & Lets Claude Code use Git Bash; not required.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{MiKTeX (required)}
+\begin{enumerate}
+  \item Download the installer from \url{https://miktex.org/download} and run it.
+  \item Choose \ui{Install only for me} (recommended).
+  \item When asked about installing missing packages, choose \ui{Yes} (\emph{install missing packages on-the-fly}).
+        Your documents can then use any package; MiKTeX fetches it the first time it is needed.
+  \item After installing, open \ui{MiKTeX Console} once and click \ui{Check for updates}, then \ui{Update now}.
+\end{enumerate}
+\textit{Check:} open \emph{Command Prompt} and type \cmd{pdflatex --version}. You should see a version line.
+
+\subsection{Claude Code (for the AI assistant)}
+Claude Code is Anthropic's command-line tool. Folio uses it in the background, signed in with \emph{your own}
+Claude account, so no API key is entered into Folio.
+\notebox[warnbg]{\textbf{A paid Claude plan is needed for the Claude panel.} The \emph{free} Claude plan does
+\emph{not} include Claude Code. You need Claude Pro, Max, Team or Enterprise, or a pay-as-you-go Anthropic Console
+(API) account. \textbf{Everything else in Folio works without any Claude plan.}}
+\begin{enumerate}
+  \item Open \emph{Windows PowerShell} (Start menu $\rightarrow$ type \emph{PowerShell}) and run:\\[3pt]
+        \cmd{irm https://claude.ai/install.ps1 | iex}\\[3pt]
+        If this command changes, the current one is on \url{https://code.claude.com/docs/en/setup}.
+  \item Close PowerShell, open a new one, and run \cmd{claude}. A browser window opens.
+        Sign in and approve. Then type \texttt{/exit} to leave.
+\end{enumerate}
+\textit{Check:} in a new PowerShell window, \cmd{claude --version} prints a version number.
+
+\subsection{Optional software}
+\begin{itemize}
+  \item \textbf{OpenAI Codex} (an alternative to Claude in the chat panel): install Node.js, then in PowerShell run
+        \cmd{npm install -g @openai/codex} and run \cmd{codex} once to sign in with your ChatGPT account.
+  \item \textbf{Pandoc} (Word output): \url{https://pandoc.org/installing.html}.
+  \item \textbf{R} (\url{https://cran.r-project.org}) with the packages \texttt{rmarkdown} and \texttt{knitr}, and
+        \textbf{Quarto} (\url{https://quarto.org}); RStudio includes Quarto and Pandoc.
+  \item \textbf{Google Drive for desktop}: \url{https://www.google.com/drive/download/}.
+  \item \textbf{Zotero}: \url{https://www.zotero.org}. The \emph{Better BibTeX} plugin is recommended (Section~\ref{sec:cite}).
+\end{itemize}
+
+\section{Installing Folio}\label{sec:install}
+\begin{enumerate}
+  \item Double-click \texttt{Folio-Setup-\version.exe}.
+  \item \textbf{Windows SmartScreen} may say \emph{``Windows protected your PC''} because the installer is not
+        code-signed. Click \ui{More info} and then \ui{Run anyway}.
+  \item If asked, choose \ui{Install for me only} (recommended; no administrator rights needed).
+  \item Keep the two options ticked unless you prefer otherwise: \emph{Create a Desktop shortcut}, and
+        \emph{Add ``Open with Folio'' to the right-click menu of .tex, .qmd, .Rmd and .md files}.
+  \item Click \ui{Install}, then \ui{Finish}. Folio starts automatically.
+\end{enumerate}
+Folio is installed in \texttt{\%LOCALAPPDATA\%\textbackslash Programs\textbackslash Folio} and includes its own
+copy of Node.js.
+
+\notebox{\textbf{Check your setup:} the start page lists the tools it found, e.g.
+\textcolor{ForestGreen}{\checkmark~pdfLaTeX \quad\checkmark~Pandoc (Word) \quad\checkmark~Quarto \quad\checkmark~R \quad\checkmark~Claude Code}.
+A red \textcolor{red}{$\times$} means that tool was not found; see Section~\ref{sec:trouble}.}
+
+\section{Getting started}
+\subsection{The start page}
+Folio opens on a list of all your projects with a preview of each PDF. You can search, sort, and switch between list
+and grid view.
+\begin{itemize}
+  \item \ui{New} creates a project in one step: \emph{Blank}, \emph{Article}, \emph{Research paper},
+        \emph{Beamer presentation}; journal and academic templates (\emph{Elsevier article}, \emph{Economics working
+        paper} with JEL codes, \emph{Thesis}, \emph{Response to referees}, \emph{Cover letter}); and \emph{Quarto},
+        \emph{R Markdown} or \emph{Markdown} documents.
+  \item \ui{Import} opens an existing file or folder. You can also right-click a file in Explorer and choose
+        \ui{Open with Folio} (on Windows 11, under \emph{Show more options}).
+  \item \ui{All projects} (top left in the editor) brings you back to this page.
+  \item The \ui{$\cdots$} button on a project can \ui{Rename} it (this renames its folder; saved chats and the preview
+        follow), \ui{Export} it as a \texttt{.zip} (to Downloads or a folder you choose), \ui{Delete project} (the whole
+        folder goes to the Recycle Bin, so it can be restored from there) or \ui{Remove from this list} (no files are touched).
+\end{itemize}
+
+\subsection{The editor}
+The menus (\ui{File}, \ui{Edit}, \ui{Insert}, \ui{View}, \ui{Tools}, \ui{Help}) and the Settings gear are along the top.
+Files, saved chats, History and the outline are on the left; the editor is in the middle, with a formatting toolbar above it;
+the PDF is on the right.
+Claude sits below the editor; drag its header to resize it, or click the column button in its header to give
+Claude its own column, whose width you set by dragging its edge.
+
+\begin{itemize}
+  \item \textbf{Compile:} \ui{Compile} or \key{Ctrl+Enter}; \key{Ctrl+S} saves and compiles. Errors appear under
+        \ui{Logs}, with a plain-English explanation; click one to jump to its line. Unclosed braces, environments and maths
+        are underlined while you type.
+  \item \textbf{Tables:} copy cells in Excel or Word and press \key{Ctrl+V} in the editor: they become a LaTeX table.
+        The toolbar's table button inserts an empty one; $\Omega$ inserts symbols, and a formula previews above itself
+        while the cursor is in it.
+  \item \textbf{Layout:} \ui{View} $\rightarrow$ \emph{Layout} shows the editor and PDF, only one of them, or the PDF in
+        a separate window (for a second screen).
+  \item \textbf{Output:} the \ui{$\vee$} next to Compile chooses \emph{PDF}, \emph{Word}, \emph{PDF + Word} or, for
+        Markdown/Quarto/R Markdown, \emph{HTML}, and the LaTeX engine.
+  \item \textbf{Automatic compile:} tick \ui{Compile automatically while I type} in the Compile menu and Folio
+        recompiles the PDF a few seconds after you stop typing, keeping your place in the PDF. It is off by default
+        and does not make the Word file.
+  \item \textbf{PDF $\leftrightarrow$ source:} double-click the PDF to jump to the source; \key{Ctrl+J} shows the
+        cursor's position in the PDF.
+  \item \textbf{Download:} the \ui{$\downarrow$} button above the PDF saves the PDF, Word or HTML file to your
+        Downloads folder or anywhere else, prints (\key{Ctrl+P}), or downloads the whole project as a \texttt{.zip}.
+\end{itemize}
+
+\subsection{Managing files and exporting the project}
+\begin{itemize}
+  \item \textbf{Export the whole project:} the $\downarrow$ button next to the project name (top left) saves the
+        project as a \texttt{.zip} to Downloads or a folder you choose, or copies the latest PDF, Word or HTML file to
+        Downloads. Right-clicking empty space in the file list offers the same.
+  \item \textbf{Right-click a file or folder:} \ui{Rename} (\key{F2} for the open file), \ui{Duplicate},
+        \ui{Export a copy}, \ui{Delete}, \ui{Set as main file} and \ui{Show in Explorer}. Delete moves the item to
+        the Recycle Bin, and Folio saves a History snapshot first. Open tabs and the main file follow a rename.
+\end{itemize}
+
+\notebox[warnbg]{\textbf{The first compile can be slow.} On the very first XeLaTeX/LuaLaTeX run, or when MiKTeX
+downloads a missing package, compiling can take a few minutes. Later compiles take seconds.}
+
+\section{Writing tools}
+\begin{itemize}
+  \item \textbf{Spell check} (Edit menu): possible mistakes get a blue underline. Right-click $\rightarrow$
+        \ui{Spelling suggestions\ldots} or press \key{Ctrl+.} to fix, or add the word to your dictionary.
+        English (UK) or (US). LaTeX commands, maths, code, labels and citations are ignored.
+  \item \textbf{Word count:} the ``\ldots\ words'' button above the editor counts the whole document, including
+        \verb|\input| files. Click it for abstract words, pages, figures, tables, equations and works cited.
+  \item \textbf{History:} Folio saves a snapshot of your text files when you open a project, compile, and before
+        and after Claude edits (\ui{Save a snapshot now} adds your own). In the \ui{History} tab, click a file to
+        compare it with today's version and \ui{Restore} it. Restores can themselves be undone.
+  \item \textbf{Search and replace in all files:} \key{Ctrl+Shift+F} or the magnifier in the sidebar; \ui{Replace all}
+        changes every document file after asking, with a History snapshot first.
+  \item \textbf{Paste a picture:} copy a chart or screenshot and press \key{Ctrl+V} in the editor (or drag an image
+        in). It is saved in \texttt{figures/} and inserted as a figure with the caption ready to type.
+\end{itemize}
+
+\subsection{Citations and Zotero}\label{sec:cite}
+\key{Ctrl+Shift+C} (or \emph{Tools $\rightarrow$ Insert citation from library\ldots}) searches your references and
+inserts \verb|\citet{...}| or \verb|[@...]|. A reference that is not yet in the project is copied into the
+project's \texttt{.bib} file automatically, so the document compiles anywhere. Typing \verb|\cite{| or \verb|@|
+also suggests references. Folio searches:
+\begin{itemize}
+  \item the project's own \texttt{.bib} file(s);
+  \item a \textbf{library file}: in Zotero, \emph{File $\rightarrow$ Export Library}, format \emph{Better BibTeX}
+        (or BibTeX), tick \emph{Keep updated}; then in Folio \emph{Tools $\rightarrow$ Bibliography library
+        (Zotero)\ldots\ $\rightarrow$ Choose a .bib file};
+  \item \textbf{Zotero itself} while it is open, after ticking \emph{Allow other applications on this computer to
+        communicate with Zotero} in Zotero's \emph{Settings $\rightarrow$ Advanced}.
+\end{itemize}
+
+\section{Markdown, Quarto and R Markdown}
+Open or create \texttt{.md}, \texttt{.qmd} or \texttt{.Rmd} files like \texttt{.tex} files. \ui{Compile} renders
+them with your Quarto and R; R code chunks run in your own R. If a chunk fails, the error links to its line.
+Output can be PDF, Word, PDF + Word or HTML (shown in the right-hand pane). PDFs are made with MiKTeX.
+The \ui{RStudio} button opens the project in RStudio.
+
+\section{Word (.docx) output}
+Choose \emph{Word} or \emph{PDF + Word} in the Compile menu. Folio produces an editable Word document with real
+headings, Word equations, numbered sections, equations, figures and tables, working cross-references and a
+formatted bibliography. PDF figures, TikZ drawings and tables Pandoc cannot read (e.g.\ Stata output) are
+converted to sharp images. Under \ui{Word citations} in the same menu you can choose author--year or numbered
+[1] citations, or let Folio follow your bibliography style. Put a \texttt{reference.docx} in the project folder to use your own Word styles.
+Close the \texttt{.docx} in Word before compiling again.
+
+\section{Claude, attachments and Google Drive}
+\begin{itemize}
+  \item \textbf{Claude or Codex:} the first box next to the text field switches the assistant between \emph{Claude}
+        and \emph{Codex}. To choose the model and the
+        \emph{effort} (how long the assistant thinks before answering), type \texttt{/model} in the text field; for Codex the list comes from your own Codex account. A chat continues with the assistant that started it.
+  \item \textbf{Using the assistant:} type in \emph{Ask anything}. In \emph{Edit} mode Claude may change your files directly
+        (changes are highlighted; \key{Ctrl+Z} undoes them, and History keeps a copy from before). Afterwards a
+        card under Claude's reply lists the changed files: \ui{Review changes} shows before and after and lets you
+        \ui{Undo this change} one at a time, \ui{Keep all} accepts everything and \ui{Undo all} puts every file back.
+        In \emph{Ask}
+        mode it only answers. Select text and press \key{Ctrl+L} to ask about it, or use \ui{Fix with Claude} on
+        compile errors.
+  \item \textbf{Attach files:} the paperclip button, drag and drop, or pasting a screenshot gives Claude pictures,
+        PDFs, Word files or data. They are saved in the project's \texttt{attachments} folder.
+  \item \textbf{Google Drive:} with Google Drive for desktop installed and signed in, click \ui{Save new projects in
+        Google Drive} on the start page. Projects then sync to every computer signed in to the same account;
+        \emph{$\cdots$ $\rightarrow$ Copy to Google Drive} moves existing ones. Saved Claude chats stay on each
+        computer.
+\end{itemize}
+
+\section{Letting the assistant read your whole folder}\label{sec:library}
+The assistant is not limited to the open document. Whatever is in your project folder is its working library: papers
+(PDF), Word files, data (CSV, Excel, Stata, R) and images or graphs. Try \emph{``Write a literature review from the papers
+in this folder''}, \emph{``Compare the results in my tables''} or \emph{``What does the chart in figures/ show?''}.
+\begin{itemize}
+  \item \textbf{How it works:} when you open a project, Folio makes a catalogue of the folder (every file with its pages and
+        opening words) and a plain-text copy of every PDF and Word file, with page marks. The assistant reads the
+        catalogue first, searches the texts and reads the relevant papers; for a review of ``all papers'' it goes through
+        every relevant paper in batches. It is asked to name the file and page behind each statement, and not to invent
+        findings or references. Only new or changed files are converted, so a folder of 100 papers takes about a minute the
+        first time and seconds afterwards. The copies are kept in a hidden \texttt{.latexstudio} folder inside the project
+        and are not part of your files list, History or \texttt{.zip} exports.
+  \item \textbf{Writing in one folder, sources in others:} open your \emph{Writing} folder as the project (compiling,
+        History and the assistant's edits happen there) and let the assistant also read the folders next to it, such as
+        \emph{Literature}, \emph{Data} and \emph{Results}. Folio offers to include the neighbouring folders when you open
+        a project. To add or remove a folder later, click \ui{Reference folders} under the editor (it is also in the
+        project-name menu, the Files right-click menu and the \ui{+} menu). The assistant treats these folders as
+        read-only sources and cites them by full path; it only changes them if you explicitly ask.
+  \item \textbf{Good to know:} scanned PDFs without a text layer cannot be converted; they are marked in the catalogue
+        and the assistant looks at them as images. Old \texttt{.doc} files should be saved as \texttt{.docx}. Excel, Stata
+        and R files are read through R. A thorough review of many papers is slow and uses a lot of your Claude allowance,
+        so for a first try name a topic or one sub-folder. Always check important numbers and quotations against the page
+        the assistant names.
+\end{itemize}
+
+\section{Troubleshooting}\label{sec:trouble}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth} L@{}}
+\toprule
+\textbf{Problem} & \textbf{What to do}\\
+\midrule
+SmartScreen blocks the installer & Click \ui{More info} $\rightarrow$ \ui{Run anyway}. The installer is not code-signed.\\
+``pdfLaTeX'' shows \textcolor{red}{$\times$} & Install MiKTeX, then close and reopen Folio. If it still fails, sign out of Windows and back in.\\
+``Claude Code'' shows \textcolor{red}{$\times$}, or Claude ends without a reply & Install Claude Code, run \cmd{claude} once in PowerShell and sign in, then reopen Folio. Check that your plan includes Claude Code.\\
+Word output: ``Pandoc was not found'' & Install Pandoc and reopen Folio.\\
+``\textit{file}.docx is open in Word'' & Close the document in Word and compile again.\\
+Quarto/R Markdown PDF fails with a missing \texttt{.sty} or \texttt{.cls} & Make sure MiKTeX installs missing packages automatically (MiKTeX Console $\rightarrow$ Settings). Folio uses MiKTeX even if an older TinyTeX is installed.\\
+Zotero ``not running'' or ``connection is off'' & Open Zotero and tick \emph{Allow other applications\ldots} in Settings $\rightarrow$ Advanced, or use a library \texttt{.bib} file instead.\\
+The assistant says it cannot read a paper & The PDF is probably a scan (no text). Ask it to look at the pages as images, or run OCR first. Old \texttt{.doc} files: save as \texttt{.docx}.\\
+The assistant does not see my Literature folder & Open your Writing folder as the project, then click \ui{Reference folders} under the editor and add the Literature folder.\\
+Font errors with XeLaTeX & Compile once more; the first run builds a font cache.\\
+Nothing happens when starting & Wait 5--10 seconds. Check the log at \texttt{\%APPDATA\%\textbackslash LatexClaudeStudio\textbackslash server.log}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Uninstalling}
+Open \ui{Settings} $\rightarrow$ \ui{Apps} $\rightarrow$ \ui{Installed apps}, find \emph{Folio} and choose
+\ui{Uninstall} (or use \emph{Uninstall Folio} in the Start menu). You will be asked whether to also delete your
+settings and chat history. Your documents are never touched. MiKTeX, Claude Code, Pandoc, Quarto and R are separate
+programs; uninstall them separately if you no longer need them.
+
+\section{Privacy}
+Editing, compiling and History happen entirely on your computer. When you use the Claude panel, your request and the
+parts of your project Claude reads to answer (the open file, your selection, compile errors, attached files, and files
+it opens) are sent to Anthropic through Claude Code under your own account. Nothing is sent if you don't use the Claude
+panel. When it reads your papers, data or other reference folders (Section~\ref{sec:library}), the parts it opens are sent
+the same way; Folio makes the text copies of your PDF and Word files on your computer only, in the project's hidden
+\texttt{.latexstudio} folder. Projects saved in Google Drive are synced by Google Drive for desktop.
+
+\end{document}

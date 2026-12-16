@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>Folio</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="menubar" id="menubar">
+  <button class="icon-btn mb-side" id="btnCollapseSidebar" title="Show / hide the sidebar (Ctrl+\)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+  <button class="home-btn" id="btnHome" title="All projects"><img src="icon.svg" alt="" class="logo"><span>All projects</span></button>
+  <nav class="mb-menus" id="mbMenus">
+    <button id="mbFile" data-mb="file" data-menu-anchor="1">File</button>
+    <button id="mbEdit" data-mb="edit" data-menu-anchor="1">Edit</button>
+    <button id="mbInsert" data-mb="insert" data-menu-anchor="1">Insert</button>
+    <button id="mbView" data-mb="view" data-menu-anchor="1">View</button>
+    <button id="mbTools" data-mb="tools" data-menu-anchor="1">Tools</button>
+    <button id="mbHelp" data-mb="help" data-menu-anchor="1">Help</button>
+  </nav>
+  <span class="mb-title" id="mbTitle"></span>
+  <button class="icon-btn" id="btnSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+<main id="main">
+  <!-- ============ LEFT: project, files / chats, outline ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-project">
+      <button class="project-btn" id="projectBtn" title="Switch project"><span id="projName">No project</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="icon-btn round" id="btnExportProject" title="Export the whole project (zip, PDF, Word)"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 19h14"/></svg></button>
+      <button class="icon-btn round" id="btnOpenFile" title="Open a .tex file (Ctrl+O)"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15h6"/></svg></button>
+    </div>
+    <div class="sb-tabs">
+      <button class="sb-tab active" data-sbtab="files">Files</button>
+      <button class="sb-tab" data-sbtab="chats">Chats</button>
+      <button class="sb-tab" data-sbtab="history" title="Earlier versions of your files (saved automatically)">History</button>
+      <span class="tb-spacer"></span>
+      <button class="icon-btn" id="btnSbSearch" title="Search in all files (Ctrl+Shift+F)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+      <button class="icon-btn" id="btnRefreshTree" title="Refresh files"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+      <button class="icon-btn" id="btnSbAdd" title="New file"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="sb-list" id="tree"></div>
+    <div class="sb-list hidden" id="chatList"></div>
+    <div class="sb-list hidden" id="historyList"></div>
+    <div class="sb-list hidden" id="searchPane">
+      <div class="search-box">
+        <input id="searchQ" placeholder="Search in all files" spellcheck="false">
+        <div class="search-opts">
+          <label title="Match case"><input type="checkbox" id="searchCase"> Aa</label>
+          <label title="Whole word"><input type="checkbox" id="searchWord"> Word</label>
+          <label title="Regular expression"><input type="checkbox" id="searchRe"> .*</label>
+        </div>
+        <div class="repl-row">
+          <input id="replQ" placeholder="Replace with" spellcheck="false">
+          <button class="pill" id="btnReplAll" title="Replace every match in the project's document files (.tex, .bib, .qmd, .Rmd, .md …). A History snapshot is saved first.">Replace all</button>
+        </div>
+      </div>
+      <div id="searchResults"></div>
+    </div>
+    <div class="outline" id="outline">
+      <button class="outline-head" id="outlineHead"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>Outline</button>
+      <div class="outline-body" id="outlineBody"></div>
+    </div>
+    <div class="sb-foot">
+      <button class="icon-btn" id="btnTheme" title="Light / dark theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <span class="sb-hint" id="sysHint"></span>
+    </div>
+  </aside>
+  <div class="splitter" data-target="sidebar"></div>
+
+  <!-- ============ MIDDLE: editor + Claude ============ -->
+  <section class="middle" id="middle">
+    <div class="mid-head">
+      <button class="icon-btn hidden" id="btnShowSidebar" title="Show sidebar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+      <button class="icon-btn" id="btnNewFile" title="New file"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button>
+      <div class="tabs" id="tabs"></div>
+      <span class="tb-spacer"></span>
+      <button class="wc-pill hidden" id="btnWords" title="Word count and document statistics" data-menu-anchor="1"></button>
+      <button class="rstudio-btn hidden" id="btnRStudio" title="Open this project in RStudio (opens the .Rproj if there is one)"><span class="r-logo">R</span>RStudio</button>
+    </div>
+    <div class="edbar hidden" id="edbar">
+      <div class="fmtbar" id="fmtBar"></div>
+      <div class="crumbs" id="crumbs"></div>
+    </div>
+    <div class="banner hidden" id="banner"></div>
+    <div class="editor" id="editor"></div>
+
+    <div class="hsplitter" id="dockSplitter"></div>
+    <div class="dock" id="dock">
+      <div class="dock-head" id="dockHead">
+        <span class="dock-title"><span class="spark">✦</span> <span id="chatTitle">Claude</span></span>
+        <span class="run-stats hidden" id="runStats" title="Time and tokens written so far in this reply"></span>
+        <span class="tb-spacer"></span>
+        <button class="usage-chip hidden" id="usageChip" data-menu-anchor="1"></button>
+        <button class="icon-btn" id="btnDockSide" title="Move Claude to its own column (beside the editor)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14 4v16"/></svg></button>
+        <button class="icon-btn" id="btnClearChat" title="Clear this chat (deletes the conversation; your files are not changed)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+        <button class="icon-btn" id="btnNewChat" title="New chat"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button class="icon-btn" id="btnDockToggle" title="Hide / show conversation"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <div class="chat" id="chat"></div>
+    </div>
+    <div class="composer-wrap">
+      <div class="quick" id="quick">
+        <button data-q="fix">Fix errors</button>
+        <button data-q="explain">Explain selection</button>
+        <button data-q="polish">Polish writing</button>
+        <button data-q="review">Review document</button>
+        <button id="btnRefs" class="refs" title="Other folders the assistant may read while you write (Literature, Data, Results…). Click to add or remove folders.">📁 Reference folders</button>
+      </div>
+      <div class="composer">
+        <div class="ctx" id="ctxLine"></div>
+        <div class="composer-row">
+          <textarea id="prompt" rows="1" placeholder="Ask anything"></textarea>
+          <button class="icon-btn" id="btnAttach" title="Attach files or images for Claude (you can also drag them here or paste a screenshot)"><svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
+          <input type="file" id="fileInput" multiple hidden>
+          <button class="icon-btn" id="btnPlus" title="Options"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <select id="aiSel" class="bare" title="Which AI assistant to use (needs its command-line tool installed and signed in)">
+            <option value="claude">Claude</option>
+            <option value="codex">Codex</option>
+          </select>
+          <button id="modelChip" class="model-chip" title="Model and effort. Type /model in the message box, or click here, to change them.">Model</button>
+          <select id="modeSel" class="bare" title="Edit: Claude may change your files. Ask: answers only.">
+            <option value="edit">Edit</option>
+            <option value="ask">Ask</option>
+          </select>
+          <button class="send" id="btnSend" title="Send (Enter)"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- Claude in its own column (optional layout; the dock and composer move in here) -->
+  <div class="splitter hidden" id="claudeSplit" data-target="claudeCol" data-rev="1"></div>
+  <section class="claude-col hidden" id="claudeCol"></section>
+  <div class="splitter" data-target="pdfCol" data-rev="1"></div>
+
+  <!-- ============ RIGHT: PDF / logs ============ -->
+  <section class="pdf-col" id="pdfCol">
+    <div class="pdf-head">
+      <div class="split-btn" id="compileSplit">
+        <button class="compile-btn" id="btnCompile" title="Compile (Ctrl+Enter)"><span class="cicon" id="compileIcon">▶</span><span id="compileLabel">Compile</span><span class="fmt-tag" id="fmtTag">PDF</span></button>
+        <button class="compile-caret" id="btnCompileMenu" title="Compile options"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <button class="logs-btn hidden" id="btnLogs" title="Show errors and warnings"><span id="logsLabel">Logs</span></button>
+      <span class="tb-spacer"></span>
+      <button class="icon-btn" id="btnSyncPdf" title="Show cursor position in PDF (Ctrl+J)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <button class="icon-btn" id="btnMaxPdf" title="Expand PDF"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+      <button class="pill save-pdf" id="btnSavePdf" title="Save the PDF in your working folder (right-click to choose another folder)" data-menu-anchor="1"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg><span class="lbl">Save PDF</span></button>
+      <button class="icon-btn" id="btnOpenPdf" title="Download, save a copy, print or open in another app" data-menu-anchor="1"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+    </div>
+    <div class="docx-bar hidden" id="docxBar">
+      <span class="docx-icon">W</span>
+      <div class="docx-info"><div class="docx-name" id="docxName"></div><div class="docx-time" id="docxTime"></div></div>
+      <span class="tb-spacer"></span>
+      <button class="pill" id="btnOpenDocx">Open in Word</button>
+      <button class="icon-btn" id="btnRevealDocx" title="Show in folder"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button class="icon-btn" id="btnHideDocx" title="Hide"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="pdf-tabs hidden" id="pdfTabs"></div>
+    <div class="pdf-view" id="pdfView"></div>
+    <iframe class="html-view hidden" id="htmlView" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="HTML preview"></iframe>
+    <div class="pdf-bar" id="pdfBar">
+      <button class="icon-btn" id="zoomOut" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="bar-text" id="zoomLabel" title="Zoom: fit width, fit page or a percentage" data-menu-anchor="1">Fit</button>
+      <button class="icon-btn" id="zoomIn" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <span class="bar-sep"></span>
+      <button class="icon-btn" id="pgPrev" title="Previous page"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <span class="bar-page"><input id="pageIn" value="–" title="Page: type a number and press Enter" spellcheck="false"><span id="pageCount">/ –</span></span>
+      <button class="icon-btn" id="pgNext" title="Next page"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <span class="bar-sep"></span>
+      <button class="icon-btn" id="btnPresent" title="Full screen (presentation): arrow keys change the page, Esc leaves"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <!-- logs view (replaces the PDF while open) -->
+    <div class="logs hidden" id="logs">
+      <div class="logs-head">
+        <button class="ptab active" data-ptab="issues">Problems <span class="count" id="issueCount">0</span></button>
+        <button class="ptab" data-ptab="log">Raw log</button>
+        <span class="tb-spacer"></span>
+        <button class="pill" id="btnAskFix">✦ Fix with Claude</button>
+        <button class="icon-btn" id="btnCloseLogs" title="Back to PDF"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="logs-body" id="issues"></div>
+      <pre class="logs-body hidden" id="rawLog"></pre>
+    </div>
+  </section>
+
+  <!-- ============ welcome ============ -->
+  <div class="welcome" id="welcome">
+    <aside class="dash-side">
+      <div class="dash-brand"><img src="icon.svg" alt="" class="logo"><span>Folio</span></div>
+      <button class="btn primary dash-new" id="wNewSide" data-menu-anchor="1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New project</button>
+      <nav class="dash-nav">
+        <button class="active" data-filter="all">All projects</button>
+        <button data-filter="recent">Recently opened</button>
+      </nav>
+      <span class="tb-spacer"></span>
+      <div class="gdrive" id="gdrive">
+        <div class="gd-head"><svg viewBox="0 0 24 24"><path d="M8.5 3.5h7l6 10.5-3.5 6h-12L2.5 14z"/><path d="M8.5 3.5l6 10.5h7M2.5 14h12l-3.5 6"/></svg><b>Google Drive</b></div>
+        <div class="gd-status" id="gdStatus">Checking…</div>
+        <button class="btn gd-btn hidden" id="gdAction"></button>
+      </div>
+      <div class="dash-loc">Projects folder<br><a href="#" id="dashDir" title="Change where new projects are saved"></a></div>
+      <div class="sysinfo" id="sysinfo"></div>
+      <div class="about-line"><span id="aboutLine"></span> <a href="#" id="guideLink" title="Open the user guide (F1)">User Guide</a> <a href="#" id="aboutLink">About</a></div>
+    </aside>
+    <section class="dash-main">
+      <header class="dash-head">
+        <button class="icon-btn hidden" id="dashBack" title="Back to the open project (Esc)"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <h1 id="dashTitle">All projects</h1>
+        <span class="tb-spacer"></span>
+        <label class="dash-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="dashSearch" placeholder="Search projects" spellcheck="false"></label>
+        <div class="seg">
+          <button class="icon-btn" id="viewList" title="List view"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><rect x="3.5" y="4.5" width="3" height="3" rx=".5"/><rect x="3.5" y="10.5" width="3" height="3" rx=".5"/><rect x="3.5" y="16.5" width="3" height="3" rx=".5"/></svg></button>
+          <button class="icon-btn" id="viewGrid" title="Grid view"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+        </div>
+        <button class="btn" id="wImport" data-menu-anchor="1">Import <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="btn primary" id="wNew" data-menu-anchor="1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </header>
+      <div class="proj-cols" id="projCols">
+        <button data-sort="name">Name <span></span></button>
+        <span class="tb-spacer"></span>
+        <button data-sort="modified">Last modified <span></span></button>
+        <span class="pc-more"></span>
+      </div>
+      <div class="proj-list" id="projList"></div>
+    </section>
+  </div>
+</main>
+
+<!-- compare a file with an earlier version (History) -->
+<div class="modal hidden" id="diffModal">
+  <div class="diff-card">
+    <div class="diff-head">
+      <div class="diff-title"><b id="diffTitle"></b><span id="diffSub"></span></div>
+      <span class="tb-spacer"></span>
+      <span class="diff-review hidden" id="diffReview">
+        <span id="rvCount" class="rv-count"></span>
+        <button class="btn" id="rvPrev" title="Previous change">‹</button>
+        <button class="btn" id="rvNext" title="Next change">›</button>
+        <button class="btn" id="rvUndo" title="Put back the earlier text for the highlighted change">Undo this change</button>
+        <button class="btn" id="rvUndoFile" title="Put back the whole earlier version of this file">Undo all in this file</button>
+        <button class="btn primary" id="rvKeep">Keep &amp; close</button>
+      </span>
+      <button class="btn" id="diffRestore">Restore this version</button>
+      <button class="icon-btn" id="diffClose" title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="diff-legend"><span>Earlier version</span><span>Now</span></div>
+    <div class="diff-editor" id="diffEditor"></div>
+  </div>
+</div>
+
+<!-- insert a citation from the library / Zotero -->
+<div class="modal hidden" id="citeModal">
+  <div class="cite-card">
+    <div class="cite-head">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="citeQ" placeholder="Search your references: author, title, year…" spellcheck="false">
+    </div>
+    <div class="cite-list" id="citeList"></div>
+    <div class="cite-foot" id="citeFoot"></div>
+  </div>
+</div>
+
+<!-- popover menus -->
+<div class="menu hidden" id="compileMenu">
+  <button class="menu-item" id="mCompileAll"><span>Compile all documents</span><span class="k">Ctrl+Shift+Enter</span></button>
+  <div class="menu-note" id="compileAllNote">Every .tex file with \documentclass gets its own PDF, shown in tabs above the PDF.</div>
+  <div class="menu-sep"></div>
+  <div class="menu-label">Output</div>
+  <label class="menu-item"><input type="radio" name="format" value="pdf"> PDF</label>
+  <label class="menu-item"><input type="radio" name="format" value="docx"> Word (.docx)</label>
+  <label class="menu-item"><input type="radio" name="format" value="both"> PDF + Word</label>
+  <label class="menu-item" id="fmtHtmlItem"><input type="radio" name="format" value="html"> HTML (web page)</label>
+  <div id="wordCiteBox">
+    <div class="menu-label">Word citations</div>
+    <label class="menu-item"><input type="radio" name="wcite" value="auto"> Match the bibliography style</label>
+    <label class="menu-item"><input type="radio" name="wcite" value="authoryear"> Author–year (Smith, 2020)</label>
+    <label class="menu-item"><input type="radio" name="wcite" value="numbered"> Numbered [1]</label>
+  </div>
+  <div class="menu-note hidden" id="docEngineNote"></div>
+  <div class="menu-sep"></div>
+  <div class="menu-label" id="engineLabel">PDF compiler</div>
+  <label class="menu-item"><input type="radio" name="engine" value="pdflatex"> pdfLaTeX</label>
+  <label class="menu-item"><input type="radio" name="engine" value="xelatex"> XeLaTeX</label>
+  <label class="menu-item"><input type="radio" name="engine" value="lualatex"> LuaLaTeX</label>
+  <div class="menu-sep"></div>
+  <label class="menu-item"><input type="checkbox" id="autoCompile"> Compile on save</label>
+  <label class="menu-item"><input type="checkbox" id="liveCompile"> Compile automatically while I type</label>
+  <label class="menu-item"><input type="checkbox" id="claudeAutoCompile"> Compile after Claude edits</label>
+  <div class="menu-sep"></div>
+  <button class="menu-item" id="mShowLogs">Show logs</button>
+  <button class="menu-item" id="mClean">Delete auxiliary files</button>
+</div>
+<div class="modal hidden" id="browser">
+  <div class="browser-card">
+    <div class="br-head">
+      <span class="br-title" id="brTitle">Open a .tex file</span>
+      <span class="tb-spacer"></span>
+      <button class="icon-btn" id="brClose" title="Cancel (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="br-body">
+      <div class="br-side" id="brSide"></div>
+      <div class="br-main">
+        <div class="br-path">
+          <button class="icon-btn" id="brUp" title="Up one folder"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+          <div class="br-crumbs" id="brCrumbs"></div>
+        </div>
+        <input class="br-filter" id="brFilter" placeholder="Filter…">
+        <div class="br-list" id="brList"></div>
+      </div>
+    </div>
+    <div class="br-foot">
+      <span class="br-hint" id="brHint"></span>
+      <span class="tb-spacer"></span>
+      <button class="btn" id="brNewFolder">New folder</button>
+      <button class="btn" id="brCancel">Cancel</button>
+      <button class="btn primary" id="brOk">Open</button>
+    </div>
+  </div>
+</div>
+<div class="guide hidden" id="guide">
+  <div class="guide-bar">
+    <span class="guide-title">Folio User Guide</span>
+    <button class="pill" id="guideContents" title="Go to the table of contents">Contents</button>
+    <span class="tb-spacer"></span>
+    <input id="guideFind" type="search" placeholder="Search the guide…" title="Search the guide (Enter = next match)">
+    <span class="guide-status" id="guideStatus"></span>
+    <span class="guide-pg"><input id="guidePage" type="number" min="1" value="1" title="Page"> / <span id="guideCount">–</span></span>
+    <button class="icon-btn" id="guideOut" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="icon-btn" id="guideIn" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="pill" id="guideExt" title="Open the guide in your PDF viewer">Open in PDF viewer</button>
+    <button class="pill" id="guideClose" title="Close (Esc)">Close</button>
+  </div>
+  <div class="guide-body" id="guideBody"></div>
+</div>
+<div class="modal hidden" id="modal"><div class="modal-card"><div id="modalText"></div><input id="modalInput"><div class="modal-btns"><button class="btn" id="modalCancel">Cancel</button><button class="btn primary" id="modalOk">OK</button></div></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="vendor/monaco/vs/loader.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

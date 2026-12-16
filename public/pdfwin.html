@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF · Folio</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: var(--pdf-bg); }
+  .pw-head { display: flex; align-items: center; gap: 8px; height: 38px; flex: none; padding: 0 12px; background: var(--side); border-bottom: 1px solid var(--border); }
+  .pw-head b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pw-head .muted { color: var(--muted); font-size: 12px; }
+  .pw-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+  .pw-wrap .pdf-view { padding-top: 10px; }
+</style>
+</head>
+<body>
+<div class="pw-head">
+  <img src="icon.svg" alt="" style="width:18px;height:18px">
+  <b id="pwName">PDF</b>
+  <span class="muted" id="pwTime"></span>
+  <span class="tb-spacer"></span>
+  <span class="muted">Double-click jumps to the source · Ctrl+Enter compiles</span>
+</div>
+<div class="pw-wrap">
+  <div class="pdf-view" id="pdfView"><div class="pdf-empty">Waiting for the PDF…</div></div>
+  <div class="pdf-bar">
+    <button class="icon-btn" id="zoomOut" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="bar-text" id="zoomLabel" title="Zoom: fit width / fit page / 100%">Fit width</button>
+    <button class="icon-btn" id="zoomIn" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span class="bar-sep"></span>
+    <button class="icon-btn" id="pgPrev" title="Previous page"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span class="bar-page"><input id="pageIn" value="–" title="Page: type a number and press Enter" spellcheck="false"><span id="pageCount">/ –</span></span>
+    <button class="icon-btn" id="pgNext" title="Next page"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
+<script type="module" src="pdfwin.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "latex-compilet-with-claude",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "Dr. Tariq Masood, Aligarh Muslim University, Aligarh",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "dictionary-en": "^4.0.0",
+    "dictionary-en-gb": "^3.0.0",
+    "katex": "^0.16.47",
+    "monaco-editor": "^0.52.2",
+    "pdfjs-dist": "^4.10.38",
+    "typo-js": "^1.2.4"
+  }
+}

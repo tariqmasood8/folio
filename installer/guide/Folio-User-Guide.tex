@@ -1,0 +1,969 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs,tabularx,array}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{3B5BDB}
+\definecolor{boxbg}{HTML}{F1F3F9}
+\definecolor{warnbg}{HTML}{FFF6E0}
+\definecolor{tipbg}{HTML}{E9F7EF}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.8em}{0.5em}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\cmd}[1]{\colorbox{boxbg}{\texttt{#1}}}
+\newcommand{\ui}[1]{\textsf{\textbf{#1}}}
+\newcommand{\key}[1]{\texttt{#1}}
+\newcommand{\notebox}[2][boxbg]{\par\noindent\colorbox{#1}{\parbox{\dimexpr\linewidth-2\fboxsep}{\raggedright\vspace{2pt}#2\vspace{2pt}}}\par\vspace{2pt}}
+\newcommand{\tip}[1]{\notebox[tipbg]{\textbf{Tip.} #1}}
+\newcommand{\warn}[1]{\notebox[warnbg]{\textbf{Careful.} #1}}
+\newcommand{\version}{1.2.0}
+\newcommand{\shot}[2]{\begin{center}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{gray!45}{white}{\includegraphics[width=\dimexpr#1\linewidth-0.8pt\relax]{figures/#2}}\end{center}}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gray}Folio --- User Guide}
+\fancyhead[R]{\small\color{gray}Version \version}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+
+\begin{titlepage}
+\vspace*{3.2cm}
+\begin{center}
+  {\fontsize{46}{50}\selectfont\bfseries\color{accent} Folio}\\[10pt]
+  {\Huge User Guide}\\[16pt]
+  {\Large A writing studio for LaTeX, Markdown, Quarto and R Markdown,\\ with an AI assistant that reads your whole project}\\[2.2cm]
+  {\color{gray}\large Version \version \quad$\cdot$\quad Windows 10/11 (64-bit)}\\[1.2cm]
+  {\large Developed by \textbf{Dr.\ Tariq Masood}}\\[2pt]
+  {\large Aligarh Muslim University, Aligarh}
+\end{center}
+\vfill
+\notebox{This guide explains how to \emph{use} Folio, step by step, for an academic writing project. How to
+\emph{install} Folio and its prerequisites is in the separate \textbf{Installation Guide} in the same folder. The
+screenshots show a demonstration project with invented example papers.}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+%---------------------------------------------------------------------------------------------------
+\section{What Folio is}
+Folio is a desktop program for writing academic documents. It brings together four things that you would otherwise
+use in separate programs:
+\begin{itemize}
+  \item \textbf{An editor} for LaTeX, Markdown, Quarto (\texttt{.qmd}) and R Markdown (\texttt{.Rmd}), with colouring,
+        autocompletion, spell check and a document outline.
+  \item \textbf{A compiler} that uses the LaTeX installation already on your computer (MiKTeX) to produce a PDF, and
+        Pandoc, Quarto and R to produce Word or HTML. The PDF is shown next to your text and stays linked to it.
+  \item \textbf{Writing tools:} automatic History of earlier versions, search across all files, citations from your
+        reference library or Zotero, pasted pictures, word counts and exports.
+  \item \textbf{An AI assistant} (Claude, or Codex as an alternative) built into the window. It sees your open file,
+        your selection and your compile errors, can edit files for you, and can read \emph{everything in your project
+        folder}: papers, data, tables and figures.
+\end{itemize}
+Everything except the assistant works on your own computer without an internet connection. Closing the Folio window
+also stops the small background program that runs behind it, so nothing is left running.
+
+\subsection{Who this guide is for}
+You do not need to be a programmer. If you know how to write a LaTeX document, you already know the hard part.
+This guide uses plain words and shows where to click. Menu names are written like \ui{this}, keyboard shortcuts like
+\key{Ctrl+S}.
+
+\subsection{Opening this guide inside Folio}
+This guide is installed with Folio, so it is always at hand. In Folio press \key{F1}, or choose \ui{User Guide} in the
+\ui{Help} menu, or click \ui{User Guide} at the bottom left of the start page. The guide opens
+over the Folio window: click an entry in the table of contents or a cross-reference to jump there, type a word in the search box and
+press \key{Enter} for the next page that contains it, use $+$ and $-$ to zoom, and \ui{Contents} to return to the table of
+contents. \ui{Close} (or \key{Esc}, or \key{F1} again) takes you back to your work. \ui{Open in PDF viewer} shows it in your
+usual PDF program, which is also available from the Windows Start menu (\emph{Folio User Guide}). The file is
+\texttt{docs$\backslash$Folio-User-Guide.pdf} in the Folio program folder.
+
+\subsection{How the guide is organised}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth} L@{}}
+\toprule
+\textbf{Section} & \textbf{Read it when you want to\ldots}\\
+\midrule
+\ref{sec:first} First ten minutes & try Folio end to end on a small test project\\
+\ref{sec:start} Start page & create, find, rename, export or delete projects\\
+\ref{sec:window}--\ref{sec:tools} Editor, compiling, writing tools & write and compile documents comfortably\\
+\ref{sec:docs}--\ref{sec:word} Markdown, Quarto, Word & produce Word or HTML, not only PDF\\
+\ref{sec:ai}--\ref{sec:library} The assistant & use Claude or Codex, review its changes, let it read your papers\\
+\ref{sec:recipes} Recipes & follow worked examples such as a literature review\\
+\ref{sec:trouble} Troubleshooting, Appendices & fix a problem, look up a shortcut, find where files are kept\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%---------------------------------------------------------------------------------------------------
+\section{Your first ten minutes}\label{sec:first}
+This short tour creates a small paper, compiles it and asks the assistant for help. You can follow it on any
+computer where Folio is installed (see the Installation Guide).
+\begin{enumerate}
+  \item \textbf{Start Folio.} Double-click \ui{Folio} on the Desktop or in the Start menu. A window opens with your list of
+        projects (empty on a new computer).
+  \item \textbf{Create a project.} Click \ui{New} and choose \ui{Research paper} (abstract, JEL codes, bibliography).
+        Type a name, for example \emph{My first paper}, and press \ui{OK}. Folio makes the project and opens it.
+  \item \textbf{Look around.} The menus (\ui{File}, \ui{Edit}, \ui{Insert}, \ui{View}, \ui{Tools}, \ui{Help}) are along the
+        top. Files are on the left, your text is in the middle with a row of formatting buttons above it, and the PDF will
+        appear on the right (Figure~\ref{fig:editor}).
+  \item \textbf{Compile.} Click \ui{Compile} (top right) or press \key{Ctrl+Enter}. After a few seconds the PDF appears.
+        The very first compile can take a minute while MiKTeX downloads packages; later compiles take seconds.
+  \item \textbf{Change something.} Edit the title in the editor and press \key{Ctrl+S}. Depending on your settings the PDF
+        updates immediately (\emph{Compile on save}) or when you press \ui{Compile} again.
+  \item \textbf{Ask the assistant.} Click in the box that says \ui{Ask anything}, type \emph{``Explain what the packages in
+        my preamble are for''} and press \key{Enter}. Set the box on the far right to \ui{Ask} first, so the assistant only
+        answers and does not change your files.
+  \item \textbf{Go back to your projects.} Click \ui{All projects} (top left). Your new project is in the list with a
+        small picture of its first page.
+  \item \textbf{Pin Folio to the taskbar (optional).} With Folio open, right-click its icon on the Windows taskbar and
+        choose \ui{Pin to taskbar}. Or right-click \emph{Folio} in the Start menu (or the Desktop shortcut) and choose
+        \ui{Pin to taskbar}. The pinned icon starts Folio, with its own name and icon.
+\end{enumerate}
+\tip{You cannot break anything by trying. Folio saves a snapshot of your files when you open a project, compile, and
+before and after the assistant edits (Section~\ref{sec:history}), so you can always go back.}
+
+%---------------------------------------------------------------------------------------------------
+\section{The start page: all your projects}\label{sec:start}
+Folio opens on a list of all your projects, each with a picture of the first page of its PDF (Figure~\ref{fig:start}).
+\begin{figure}[tbp]
+\shot{1}{dash.png}
+\caption{The start page. The \ui{New} and \ui{Import} buttons are at the top right, the search box beside them.}\label{fig:start}
+\end{figure}
+
+\subsection{Finding projects}
+\begin{itemize}
+  \item \ui{Search} filters the list by name or folder as you type.
+  \item Click the column titles \ui{Name} or \ui{Last modified} to sort. The two buttons next to the search box switch
+        between a list and a grid of thumbnails.
+  \item \ui{Recently opened} (left) shows the projects you used last.
+  \item The list contains every project you opened before, plus every folder in your \emph{projects folder} that holds a
+        \texttt{.tex}, \texttt{.qmd}, \texttt{.Rmd} or \texttt{.md} file. The projects folder is shown at the bottom left;
+        click its path to change it. New projects are saved there (by default \texttt{Documents$\backslash$Folio Projects}).
+  \item Below it, one line says whether Folio found all the programs it uses (LaTeX, BibTeX/Biber, Pandoc, Quarto, R,
+        Claude Code, Codex). A missing program is named there in red; click the line for the full list.
+\end{itemize}
+
+\subsection{Creating a project}
+Click \ui{New} (or \ui{New project} on the left) and choose a starting point (Figure~\ref{fig:new}); then type a name.
+Folio creates a folder with that name and opens it.
+\begin{figure}[tbp]
+\begin{center}
+\begin{minipage}[c]{0.48\linewidth}\shot{1}{dash-new.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.46\linewidth}\shot{1}{dash-menu.png}\end{minipage}
+\end{center}
+\caption{Left: the \ui{New} menu. Right: the $\cdots$ menu of a project.}\label{fig:new}
+\end{figure}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth} L@{}}
+\toprule
+\textbf{Template} & \textbf{What you get}\\
+\midrule
+Blank project / Article & An empty LaTeX file, or one with example sections.\\
+Research paper & Title page, abstract, JEL codes and a bibliography file (\texttt{references.bib}).\\
+Presentation (Beamer) & Slides.\\
+Elsevier journal article & The \texttt{elsarticle} class.\\
+Economics working paper & AER-style manuscript: title page, abstract, JEL codes, 1.5 spacing, tables at the end.\\
+Thesis / dissertation & A multi-chapter structure.\\
+Response to referees & A point-by-point reply, with each referee comment set in a box.\\
+Cover letter to the editor & A letter template.\\
+Quarto, R Markdown, Markdown & Documents with R code chunks, figures, tables and citations (Section~\ref{sec:docs}).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Opening existing work}
+\begin{itemize}
+  \item \ui{Import} $\rightarrow$ \emph{Open .tex file} or \emph{Open folder} finds a project anywhere on your computer. Folio
+        uses its own file browser (not the Windows dialog), with shortcuts to Desktop, Documents, OneDrive, drives and your
+        recent projects.
+  \item In Windows Explorer, right-click a \texttt{.tex}, \texttt{.qmd}, \texttt{.Rmd} or \texttt{.md} file and choose
+        \ui{Open with Folio} (on Windows 11 under \emph{Show more options}). You can also drag a file onto \texttt{Folio.vbs}.
+  \item \textbf{A project is a folder.} Everything in that folder belongs to the project. If your main file is in a
+        sub-folder and your sources are elsewhere, see Section~\ref{sec:library} (\emph{Reference folders}).
+\end{itemize}
+
+\subsection{Rename, export, delete}
+The $\cdots$ button at the right of a project opens a menu (Figure~\ref{fig:new}, right):
+\begin{description}[leftmargin=2.3cm,style=nextline]
+  \item[Open / Show in folder / Copy folder path] Open the project, show it in Windows Explorer, or copy its location.
+  \item[Rename\ldots] Renames the project's \emph{folder}. Saved chats and the picture on the start page follow the
+        new name. If Windows refuses (because Word or a PDF viewer is using a file in it), close that program and try again.
+        Chats with the assistant keep their text, but the assistant's own memory of an old chat may start afresh.
+  \item[Export as .zip\ldots] Saves the whole project as one \texttt{.zip} file, to your Downloads folder or to any folder
+        you pick. LaTeX temporary files and Folio's own caches are left out.
+  \item[Delete project\ldots] Moves the whole folder to the \textbf{Recycle Bin} after asking you to confirm. You can
+        restore it from the Recycle Bin.
+  \item[Remove from this list] Hides the project from Folio's list but does not touch any file.
+\end{description}
+
+\subsection{Google Drive}
+If \emph{Google Drive for desktop} is installed and signed in, the box on the left offers \ui{Save new projects in Google
+Drive}. New projects are then created inside your \texttt{My Drive} and sync to every computer signed in to the same Google
+account. For an existing project use $\cdots$ $\rightarrow$ \ui{Copy to Google Drive}. Projects in Drive show a \emph{Drive}
+label. Your saved assistant chats stay on each computer.
+
+%---------------------------------------------------------------------------------------------------
+\section{The editor window}\label{sec:window}
+Open a project and you see three columns (Figure~\ref{fig:editor}).
+\begin{figure}[tbp]
+\shot{1}{editor.png}
+\caption{The editor window: the menu bar at the top; files, outline and history on the left; the text with the
+formatting toolbar above it and the assistant below it in the middle; the PDF on the right. The cursor is in an equation,
+so a preview of the formula is shown above it.}\label{fig:editor}
+\end{figure}
+
+\paragraph{The menu bar.} Along the top of the window: the sidebar button, \ui{All projects} (back to the start page), and
+the menus \ui{File} (new, open, save, print, export, recent projects), \ui{Edit} (undo, find and replace, replace in all
+files, spelling), \ui{Insert} (headings, tables, figures, equations, symbols, lists, citations, cross-references, footnotes,
+links), \ui{View} (layout, panels, text size, theme), \ui{Tools} (compile, word count, History, citations) and \ui{Help}
+(this guide, keyboard shortcuts, About). The project's name is in the middle, and the gear icon on the right opens
+\ui{Settings} (Section~\ref{sec:settings}). Once a menu is open, moving the mouse to another menu name opens that one.
+
+\begin{description}[leftmargin=2.3cm,style=nextline]
+  \item[Left: sidebar] A project switcher at the top (click the project name to jump to another project or to the start
+        page) and the export button $\downarrow$ beside it. Tabs: \ui{Files}, \ui{Chats} (your saved conversations),
+        \ui{History} (earlier versions). The magnifier searches in all files. Below is the \ui{Outline}: the sections of
+        the open file; click one to jump there. Hide the whole sidebar with \key{Ctrl+\textbackslash}.
+  \item[Middle: editor] Your text, with tabs for open files. The ``\ldots\ words'' button counts words. Above the text
+        are the formatting toolbar and, on the right, the place of the cursor (file $\rangle$ section $\rangle$ subsection;
+        click a part to go there), see Section~\ref{sec:fmt}. Under the editor is the assistant (Section~\ref{sec:ai}).
+  \item[Right: PDF] The \ui{Compile} button with its menu, the \ui{Logs} button when there are messages, and the PDF.
+        A floating bar zooms, changes pages and shows the PDF full screen (Section~\ref{sec:pdfview}).
+\end{description}
+You can drag the dividers between the panels. The two small arrows on the divider between the editor and the PDF jump
+between them: $\rightarrow$ shows the cursor's place in the PDF, $\leftarrow$ goes to the source of what you are reading in
+the PDF. The assistant can sit below the editor (default) or in a column of its own: click the column button in its header,
+or \ui{View} $\rightarrow$ \emph{Assistant in its own column}. The moon icon at the bottom left switches between a light and
+a dark theme.
+
+\subsection{Layout: editor, PDF, or both}\label{sec:layout}
+\ui{View} $\rightarrow$ \emph{Layout} offers four arrangements:
+\begin{description}[leftmargin=2.3cm,style=nextline]
+  \item[Editor and PDF] The usual view, side by side.
+  \item[Editor only] Hides the PDF, so the text gets the full width.
+  \item[PDF only] The PDF fills the window (the same as the expand button above the PDF), for reading.
+  \item[PDF in a separate window] The PDF opens in a window of its own, which you can move to a second screen. It updates
+        after every compile; double-click in it to jump to the source, and press \key{Ctrl+Enter} in it to compile.
+        Close that window to bring the PDF back next to the editor.
+\end{description}
+
+
+\subsection{Files and folders}
+Right-click a file in the \ui{Files} tab for its menu:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth} L@{}}
+\toprule
+\ui{Open} & Opens it in a tab (PDFs and images open in your usual program).\\
+\ui{Set as main file} & For projects with several \texttt{.tex} files: the file that is compiled. It is marked \emph{main}.\\
+\ui{Rename\ldots} (\key{F2}) & Open tabs and the main file follow the new name.\\
+\ui{Duplicate} & Makes a copy next to the original.\\
+\ui{Export a copy} & Copies it to Downloads, or to a folder you choose.\\
+\ui{Delete} & Moves it to the Recycle Bin (after saving a History snapshot).\\
+\ui{New file here\ldots} & Creates a file in that folder.\\
+\ui{Show in Explorer} & Opens the containing folder in Windows.\\
+\ui{Ask Claude about this file} & Starts a message about that file in the assistant box.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Right-clicking empty space in the list offers \emph{New file} and the project export options. The $\downarrow$ button
+next to the project name exports the whole project as a \texttt{.zip} or copies the latest PDF, Word or HTML file to
+Downloads.
+
+%---------------------------------------------------------------------------------------------------
+\section{Writing and compiling LaTeX}\label{sec:compile}
+\subsection{Compiling}
+\begin{itemize}
+  \item Click \ui{Compile} or press \key{Ctrl+Enter}. \key{Ctrl+S} saves, and also compiles if \emph{Compile on save} is ticked.
+  \item Folio runs the LaTeX engine, then BibTeX or Biber if you use a bibliography, then repeats the engine as often as
+        needed so that cross-references and citations settle. Missing packages are installed by MiKTeX automatically.
+  \item The button shows the state: \textcolor{ForestGreen}{\ui{Compiled}} or \textcolor{red}{\ui{Errors}}, and how long it
+        took.
+\end{itemize}
+Click the $\vee$ beside \ui{Compile} to open its menu (Figure~\ref{fig:menus}, left):
+\begin{description}[leftmargin=2.3cm,style=nextline]
+  \item[Compile all documents] Compiles every complete document in the project, one after the other
+        (\key{Ctrl+Shift+Enter}); see Section~\ref{sec:pdftabs}.
+  \item[Output] \emph{PDF}, \emph{Word (.docx)}, \emph{PDF + Word}, and for Markdown/Quarto/R Markdown also \emph{HTML}
+        (Sections~\ref{sec:docs} and~\ref{sec:word}).
+  \item[PDF compiler] pdfLaTeX (default), XeLaTeX or LuaLaTeX. You can also fix the choice inside the file with a magic
+        comment on the first lines: \cmd{\% !TEX program = xelatex}.
+  \item[Compile on save] Compiles every time you press \key{Ctrl+S}.
+  \item[Compile automatically while I type] Recompiles the PDF about three seconds after you stop typing, keeping your place
+        in the PDF. Off by default. It makes the PDF only, never the Word file.
+  \item[Compile after Claude edits] Compiles when the assistant has changed your files.
+  \item[Show logs / Delete auxiliary files] Opens the messages list, or removes \texttt{.aux}, \texttt{.log} and similar files.
+\end{description}
+\begin{figure}[tbp]
+\begin{center}
+\begin{minipage}[c]{0.34\linewidth}\shot{1}{compile-menu.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.34\linewidth}\shot{1}{tools.png}\end{minipage}
+\end{center}
+\caption{Left: the Compile menu. Right: the \ui{Tools} menu in the menu bar; every menu shows the keyboard shortcuts.}\label{fig:menus}
+\end{figure}
+
+\warn{The very first XeLaTeX or LuaLaTeX run builds a font cache and can take several minutes. That is normal, not a
+fault. Compiling a document with many figures or TikZ plots can also take a while; the button shows the elapsed time.}
+
+\subsection{Errors and warnings}
+When a compile has problems, a \ui{Logs} button appears above the PDF. It lists the problems in three groups:
+\textcolor{red}{\textbf{Errors}}, \textbf{Warnings} and \textbf{Layout} (lines that stick into the margin or are spaced too
+loosely; this group is folded away because it is rarely urgent, click its heading to open it). Click a message to jump to its
+line. Common messages come with a short \textbf{What this means} explanation in plain English, for example that
+\emph{Missing \$ inserted} usually means an underscore or a maths symbol was used outside maths (Figure~\ref{fig:logs}).
+Errors are also underlined in the editor. \ui{Fix with Claude} sends the errors and the surrounding lines to the assistant.
+Repeated warnings are folded into one entry, and \ui{Show the raw log} at the bottom opens LaTeX's complete log.
+\begin{figure}[tbp]
+\begin{center}\begin{minipage}{0.62\linewidth}\shot{1}{logs.png}\end{minipage}\end{center}
+\caption{The problems list after a compile with mistakes: errors first, each with an explanation.}\label{fig:logs}
+\end{figure}
+
+\paragraph{Mistakes found while you type.} You do not have to compile to find the most common slips. Folio checks the
+open \texttt{.tex} file as you type and underlines in orange: a \verb|{| without its \verb|}| (or the reverse), a
+\verb|\begin{...}| without its \verb|\end{...}| (or one closed by the wrong \verb|\end|), and maths opened with \verb|$|
+that is not closed before the paragraph ends. Point at the underline to read the message. The preamble and your own
+\verb|\newcommand| definitions are not checked, to avoid false alarms. Switch it off in \ui{View} $\rightarrow$
+\emph{Check LaTeX while typing}.
+
+\subsection{Several files, one document}
+A thesis or long paper often has a main file that \verb|\input|s or \verb|\include|s chapters.
+\begin{itemize}
+  \item \textbf{Compile builds the file shown in the editor.} A project can hold several complete documents (for example
+        \texttt{paper.tex} and \texttt{slides.tex}): open the one you want and press \ui{Compile}. The PDF pane switches to
+        that document's PDF when you change tabs.
+  \item If the open file is only a part (a chapter brought in with \verb|\input|, a \texttt{.bib} or \texttt{.sty} file), Folio
+        compiles the project's main file instead. Right-click the main file in the file list and choose \ui{Set as main file};
+        it is marked \emph{main}.
+  \item Alternatively, put \cmd{\% !TEX root = ../main.tex} at the top of a chapter; Folio then compiles that root file.
+  \item The word count, the Word export and the assistant all follow \verb|\input| files.
+\end{itemize}
+
+\subsection{Several documents: Compile all and PDF tabs}\label{sec:pdftabs}
+If a project holds several complete documents (a paper, its slides, a cover letter, an appendix), choose
+\ui{Compile all documents} in the Compile menu or press \key{Ctrl+Shift+Enter}. Folio compiles every \texttt{.tex} file
+that contains \verb|\documentclass|, one after the other; the button counts along (``2/3 Compiling\ldots'').
+\begin{itemize}
+  \item Each PDF gets its own \textbf{tab above the PDF} (Figure~\ref{fig:pdftabs}). A green dot means it compiled without
+        errors, a red dot means errors: click that tab and then \ui{Logs} to see them.
+  \item Click a tab to switch. Each tab remembers where you were in that PDF; $\times$ closes a tab (the file stays).
+  \item When you open a project, every document that already has a PDF gets a tab straight away.
+  \item The ordinary \ui{Compile} button still builds only the document you are editing.
+\end{itemize}
+\begin{figure}[tbp]
+\shot{0.8}{pdf-tabs.png}
+\caption{Two documents compiled with \emph{Compile all documents}: each PDF has a tab. Text in the PDF can be selected and
+copied (here the abstract line), and \ui{Save PDF} is at the top right.}\label{fig:pdftabs}
+\end{figure}
+
+\subsection{Reading the PDF: zoom, pages, full screen}\label{sec:pdfview}
+The floating bar at the bottom of the PDF has:
+\begin{itemize}
+  \item $-$ and $+$ to zoom, and the zoom button between them, which offers \emph{Fit width} (the page fills the width of
+        the pane), \emph{Fit page} (a whole page is visible) and fixed sizes from 50\% to 300\%. \key{Ctrl}+mouse wheel
+        also zooms.
+  \item The page box: it shows the current page and the number of pages. Click it, type a page number and press
+        \key{Enter} to go there; the arrows beside it go one page back or forward.
+  \item The full-screen button (right): shows the PDF on the whole screen, one page at a time, as for a presentation or for
+        proof-reading. The arrow keys, \key{Page Up}/\key{Page Down} or the space bar change the page; \key{Esc} leaves.
+\end{itemize}
+
+\subsection{Copying text from the PDF}
+Drag the mouse over the PDF to select text, as in any PDF viewer, and press \key{Ctrl+C} to copy it, for example a sentence
+to quote or a number from a table. Double-clicking still jumps to the source (next section).
+
+\subsection{PDF and source stay linked (SyncTeX)}
+\begin{itemize}
+  \item \textbf{PDF $\rightarrow$ source:} double-click any place in the PDF to jump to the corresponding line in the editor.
+  \item \textbf{Source $\rightarrow$ PDF:} press \key{Ctrl+J} (or \ui{Tools} $\rightarrow$ \emph{Show cursor position in PDF},
+        or the $\rightarrow$ arrow on the divider) to find the cursor's position on the page.
+  \item The $\leftarrow$ arrow on the divider does the reverse without a double-click: it goes to the source of the part of
+        the PDF you are reading (about a third of the way down the visible page).
+\end{itemize}
+
+\subsection{Autocompletion}
+While you type, Folio suggests LaTeX commands, \verb|\begin{...}| environments, your own labels after \verb|\ref{| and
+\verb|\cref{|, and your citation keys after \verb|\cite{|, \verb|\citet{| and similar commands. Press \key{Tab} or
+\key{Enter} to accept. Keys from your reference library (Section~\ref{sec:cite}) are suggested too.
+
+%---------------------------------------------------------------------------------------------------
+\section{Writing tools}\label{sec:tools}
+\subsection{Spell check}
+Possible mistakes get a blue underline. Right-click a word and choose \emph{Spelling suggestions\ldots}, or put the cursor on
+it and press \key{Ctrl+.}, to pick a correction or \emph{Add to dictionary}. Choose English (UK) or English (US) in the
+\ui{Edit} menu (or in \ui{Settings}). Folio ignores LaTeX commands, maths, code, labels and citation keys. \ui{Edit}
+$\rightarrow$ \emph{Clear my dictionary} removes the words you added.
+
+\subsection{Word count}
+The ``\ldots\ words'' button above the editor counts the whole document, including files brought in with \verb|\input|.
+Click it for more: abstract words, characters, pages (of the last PDF), sections, tables, numbered equations and works
+cited. When you select text it shows ``selected of total''. Maths, code, tables and the bibliography are not counted.
+\begin{figure}[tbp]
+\begin{center}\begin{minipage}{0.62\linewidth}\shot{1}{words.png}\end{minipage}\end{center}
+\caption{The word-count details.}
+\end{figure}
+
+\subsection{History: earlier versions of your files}\label{sec:history}
+Folio quietly keeps snapshots of your text files: when you open a project, every time you compile, and before and after
+the assistant edits. Open the \ui{History} tab (Figure~\ref{fig:history}).
+\begin{itemize}
+  \item Click a file under a snapshot to \textbf{compare} it with today's version; changed lines are highlighted.
+  \item \ui{Restore this version} puts that file back. \ui{Restore all} puts the whole project back. A restore is itself
+        saved first, so it can be undone.
+  \item \ui{Save a snapshot now} adds your own named point, for example before a big rewrite.
+  \item The most recent 300 snapshots are kept; identical content is stored only once, so the history stays small.
+\end{itemize}
+Deleting or renaming a file also saves a snapshot first.
+
+\subsection{Search and replace in all files}
+Click the magnifier in the sidebar or press \key{Ctrl+Shift+F}. Options: match case, whole word, regular expression. Click a
+result to jump to it.
+
+To \textbf{replace} everywhere (for example a variable name or a spelling used in every chapter), type the new text in the
+\ui{Replace with} box under the search box and click \ui{Replace all} (or \ui{Edit} $\rightarrow$ \emph{Replace in all
+files}). Folio first saves your open files and shows how many matches it will change and in which files, and asks you to
+confirm. Only document files are changed (\texttt{.tex}, \texttt{.bib}, Markdown, Quarto, R Markdown, \texttt{.sty},
+\texttt{.cls}, \texttt{.txt}, \texttt{.yml}); matches in data and code files (\texttt{.csv}, \texttt{.R}, \texttt{.do},
+\ldots) are counted but left alone. A History snapshot is saved before and after, so \ui{History} can undo the whole
+replacement. To replace in the open file only, use \key{Ctrl+H}.
+
+\subsection{The formatting toolbar and the Insert menu}\label{sec:fmt}
+The row of buttons above the text (LaTeX and Markdown files) saves typing commands you do not remember:
+\begin{description}[leftmargin=2.3cm,style=nextline]
+  \item[Normal text $\vee$] Makes the current line a heading (\emph{Section}, \emph{Subsection}, \ldots) or normal text
+        again. It also shows what the current line is.
+  \item[\textbf{B} \textit{I}] Bold and italic (\key{Ctrl+B}, \key{Ctrl+I}). With text selected they wrap it; without,
+        they insert the command and put the cursor inside.
+  \item[\$x\$ \quad $\Sigma$] Inline maths, and a numbered equation with a \verb|\label| ready to fill in.
+  \item[$\Omega$] The symbol palette (below).
+  \item[Reference, citation] A cross-reference (\verb|\ref|, with your labels suggested) and a citation from your
+        library (Section~\ref{sec:cite}).
+  \item[Picture, table] A figure (from your computer, copied into \texttt{figures}, or from a picture already in the
+        project) and a table (below).
+\end{description}
+In a wide window the toolbar also has footnote, link, bulleted and numbered lists and comment; all of these are in the
+\ui{Insert} menu as well. Turn the toolbar off in \ui{View} $\rightarrow$ \emph{Formatting toolbar} if you prefer a plain
+editor. On the right of the row Folio shows where the cursor is: file $\rangle$ section $\rangle$ subsection; click a part to
+go to it.
+
+\subsection{Tables: insert one, or paste from Excel or Word}\label{sec:tables}
+\textbf{Paste.} Select cells in Excel (or a table in Word, Google Sheets or a web page), copy them (\key{Ctrl+C}) and press
+\key{Ctrl+V} in the editor. Folio turns them into a complete LaTeX table, with a caption and label to fill in
+(Figure~\ref{fig:tables}). Characters that LaTeX treats as special, such as \verb|%|, \verb|&|, \verb|$|, \verb|#| and
+\verb|_|, are escaped for you; merged cells become \verb|\multicolumn|; the first row is set apart as the header. If your
+document loads the \texttt{booktabs} package, the table uses its nicer rules (\verb|\toprule|, \verb|\midrule|,
+\verb|\bottomrule|), otherwise \verb|\hline|. If the cursor is already inside a \texttt{tabular}, only the rows are pasted.
+In Markdown and Quarto you get a Markdown table. A message confirms what happened; its button \ui{Paste as plain text
+instead} undoes the conversion, and so does \key{Ctrl+Z}. A single cell is pasted as ordinary text.
+
+\textbf{Insert.} The table button (or \ui{Insert} $\rightarrow$ \emph{Table\ldots}) shows a grid: move the mouse to choose
+the number of rows and columns and click. Folio inserts an empty table; press \key{Tab} to move from cell to cell.
+
+\textbf{Text from Word.} Paragraphs copied from Word, Google Docs or LibreOffice keep their bold, italics, lists and
+headings, and special characters are escaped. Text copied from anywhere else (a web page, a PDF, another file in Folio) is
+pasted exactly as before.
+\begin{figure}[tbp]
+\begin{center}
+\begin{minipage}[c]{0.60\linewidth}\shot{1}{paste-table.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.30\linewidth}\shot{1}{table-picker.png}\end{minipage}
+\end{center}
+\caption{Left: four rows copied from Excel and pasted with \key{Ctrl+V}. Right: the table-size grid of the table button.}\label{fig:tables}
+\end{figure}
+
+\subsection{Equation preview}
+When the cursor is in a formula (\verb|$...$|, \verb|\[...\]|, \texttt{equation}, \texttt{align} and the like), Folio shows
+the typeset formula just above it, without compiling (Figure~\ref{fig:editor}). Pointing at a formula with the mouse shows
+it too. Your own commands from \verb|\newcommand| and \verb|\DeclareMathOperator| are understood. \key{Esc} hides the
+preview for that formula. It is a quick check, not the final result: the PDF can differ slightly, and a formula that uses an
+unusual package may show in red. Switch it off in \ui{View} $\rightarrow$ \emph{Equation preview}.
+
+\subsection{Symbols}
+The $\Omega$ button (or \ui{Insert} $\rightarrow$ \emph{Symbol\ldots}) opens a palette of Greek letters, operators, relations,
+arrows, accents and other symbols. Type in its search box (for example \emph{alpha}, \emph{arrow} or \emph{sum}) or pick a
+group, and click a symbol to insert its command. Outside maths it is wrapped in \verb|$...$| for you. Point at a symbol to see
+its command, so you learn it for next time.
+\begin{figure}[tbp]
+\begin{center}\begin{minipage}{0.48\linewidth}\shot{1}{symbols.png}\end{minipage}\end{center}
+\caption{The symbol palette.}
+\end{figure}
+
+\subsection{Pictures}
+Copy a chart or screenshot and press \key{Ctrl+V} in the editor, or drag an image into it. Folio saves it in the project's
+\texttt{figures} folder and inserts a ready-made figure (LaTeX) or image (Markdown/Quarto) with the caption left for you to type.
+
+\subsection{Citations and Zotero}\label{sec:cite}
+Press \key{Ctrl+Shift+C} (or \ui{Tools} $\rightarrow$ \emph{Insert citation from library\ldots}), type part of an author or
+title, and press \key{Enter}. Folio inserts \verb|\citet{key}| (LaTeX) or \verb|[@key]| (Markdown/Quarto). Typing
+\verb|\cite{| or \verb|@| also suggests keys. Folio searches:
+\begin{enumerate}
+  \item \textbf{the project's own} \texttt{.bib} files;
+  \item \textbf{a library file} that you export from Zotero (\emph{File $\rightarrow$ Export Library}, format \emph{Better
+        BibTeX}, tick \emph{Keep updated}); then \ui{Tools} $\rightarrow$ \emph{Bibliography library (Zotero)\ldots};
+  \item \textbf{Zotero itself} while it is open, if you tick \emph{Allow other applications on this computer to communicate
+        with Zotero} in Zotero's \emph{Settings $\rightarrow$ Advanced}.
+\end{enumerate}
+When you choose a reference that is not yet in the project, its entry is copied into the project's \texttt{.bib} file
+automatically, so the project compiles on any computer.
+
+\subsection{Text size, wrapping and layout}
+The \ui{View} menu has the layout (Section~\ref{sec:layout}), the assistant's position, \emph{Word wrap}, \emph{Larger text}
+(\key{Ctrl+=}), \emph{Smaller text} (\key{Ctrl+-}), and switches for the sidebar, the formatting toolbar, the equation preview,
+the check while typing and the dark theme.
+
+\subsection{Settings}\label{sec:settings}
+The gear icon at the top right (or \ui{Tools} $\rightarrow$ \emph{Settings\ldots}) collects all of Folio's settings in one
+window (Figure~\ref{fig:settings}): compiling (PDF compiler, output, Word citations, when to compile), the editor (text size,
+word wrap, toolbar, equation preview, check while typing, spelling), appearance and layout, the assistant (Claude or Codex,
+model and effort), this project (main file, where \ui{Save PDF} saves, reference folders) and the folder for new projects.
+Changes apply at once; \key{Esc} closes the window. The same settings remain available in their usual menus.
+\begin{figure}[tbp]
+\begin{center}\begin{minipage}{0.55\linewidth}\shot{1}{settings.png}\end{minipage}\end{center}
+\caption{The Settings window (its lower part scrolls).}\label{fig:settings}
+\end{figure}
+
+%---------------------------------------------------------------------------------------------------
+\section{Markdown, Quarto and R Markdown}\label{sec:docs}
+Open or create \texttt{.md}, \texttt{.qmd} or \texttt{.Rmd} files exactly like \texttt{.tex} files. \ui{Compile} then uses
+your own Quarto and R, and R code chunks run in your own R installation. Output can be \emph{PDF}, \emph{Word},
+\emph{PDF + Word} or \emph{HTML}; HTML is shown in the right-hand pane.
+\begin{itemize}
+  \item PDFs are made with MiKTeX (missing LaTeX packages are installed automatically), even if an older TinyTeX is also
+        installed on the computer.
+  \item If an R code chunk fails, the error appears in the list with the chunk's line; click it to jump there.
+  \item Typing \verb|@| suggests citation keys from your \texttt{.bib} files and Quarto labels (\verb|@fig-|, \verb|@tbl-|,
+        \verb|@eq-|). The Outline shows your \verb|#| headings. \key{Ctrl+B} and \key{Ctrl+I} make text bold or italic.
+  \item The \ui{RStudio} button opens the project in RStudio (its \texttt{.Rproj} file if there is one).
+  \item Word output uses Folio's academic Word style (Section~\ref{sec:word}) unless the document's header names its own
+        reference document.
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{Word (.docx) output}\label{sec:word}
+Journals and co-authors often want Word. Open the Compile menu, choose \ui{Word (.docx)} or \ui{PDF + Word}, and compile.
+The Word file is saved next to your main file (for example \texttt{paper.docx}), and a bar above the PDF lets you open it
+in Word or show its folder.
+
+\subsection{What you get}
+An \emph{editable} Word document, not a picture of the PDF:
+\begin{itemize}
+  \item real headings, lists, tables, images and \textbf{Word equations};
+  \item section, equation, figure and table numbers like the PDF (including appendix numbering such as A1, A2), and
+        \verb|\ref|, \verb|\eqref|, \verb|\autoref| and \verb|\cref| turned into those numbers;
+  \item \textbf{the same reference list and citations as your PDF} (see below);
+  \item real, editable Word tables, also for regression tables (Stata \texttt{esttab} output, panel headings with
+        \verb|\multicolumn|, \verb|\cmidrule|, \verb|\addlinespace|, \verb|\resizebox|, \texttt{threeparttable} notes);
+        significance stars become superscript text. Only a table that still cannot be converted is placed as a sharp image
+        made with your own LaTeX, with its caption kept as text;
+  \item PDF/EPS figures converted to images; TikZ and pgfplots drawings rendered as sharp images;
+  \item table notes (\emph{Notes:}, \emph{Source:} and \texttt{threeparttable} notes) in small, single-spaced type below the table;
+  \item \textbf{the page layout of your PDF}: the font size of your \verb|\documentclass| (10, 11 or 12\,pt), the line spacing
+        (\verb|\onehalfspacing|, \verb|\doublespacing|, \verb|\setstretch|, \verb|\linespread|), indented paragraphs as in
+        LaTeX (your \verb|\parindent|; no indent after a heading) or a gap between paragraphs (\texttt{parskip}), and the
+        margins and paper size from \texttt{geometry}. The line spacing is chosen so the lines are as far apart as in the PDF,
+        so Word may show, for example, 1.3 for \verb|\onehalfspacing| (Word's own ``single'' is already wider than LaTeX's);
+  \item an academic Word style: Times New Roman, black headings, booktabs-like table rules, A4.
+\end{itemize}
+\paragraph{References and citations.} Folio takes the reference list exactly as LaTeX made it for the PDF: your own
+\verb|thebibliography| list, or the list BibTeX wrote with your \verb|\bibliographystyle| (the \texttt{.bbl} file of the last
+PDF compile). Citations are written the way \texttt{natbib} prints them in the PDF, for example \verb|\citet| as
+\emph{Hertel et al.\ (2001)} and \verb|\citep[p.~5]{a,b}| as \emph{(Smith, 2001; Brown, 2002, p.~5)}, with your package
+options (round or square brackets, numbers, sort\&compress). So compile the PDF at least once before the Word file, or simply
+choose \ui{PDF + Word}. Without a PDF compile (or after adding new citations), Folio formats the list from your \texttt{.bib}
+file instead and says so in the problems list. \texttt{biblatex} documents always use the \texttt{.bib} route.
+
+Under \ui{Word citations} (Compile menu or \ui{Settings}) you can instead ask for a fixed style: \emph{author--year} or
+\emph{numbered [1]}; the default, \emph{match the bibliography style}, gives the PDF's list as described above.
+
+\subsection{Your own Word styles}
+Put a \texttt{reference.docx} in the project folder and Folio uses its styles (fonts, heading styles, spacing, margins)
+instead of copying the PDF's layout. To make one,
+run \cmd{pandoc -o reference.docx --print-default-data-file reference.docx} and edit its styles in Word.
+
+\subsection{Limits}
+Decorative layout (coloured boxes, custom page designs, icon fonts) is simplified. Equation numbers sit just after the
+equation rather than at the right margin. Always \textbf{close the \texttt{.docx} in Word} before compiling again, because
+Word locks the file; Folio reminds you if it is open.
+
+%---------------------------------------------------------------------------------------------------
+\section{Downloading, printing and sharing}
+\begin{itemize}
+  \item \textbf{Save PDF} (button above the PDF) saves the PDF you are looking at into your working folder: the folder of
+        its \texttt{.tex} file, where compiling already puts it. The message tells you where it is and offers
+        \ui{Show in folder}. \textbf{Right-click} \ui{Save PDF} to choose another folder for this project (Folio remembers it
+        and later saves go there), to save all open PDF tabs at once, or to go back to the \texttt{.tex} folder.
+  \item The $\downarrow$ button above the PDF saves the PDF, Word or HTML output to your Downloads folder or any folder
+        (\emph{Save a copy as\ldots}), prints it (\key{Ctrl+P}), or opens it in your PDF viewer, Word or browser.
+  \item The same menu downloads the \textbf{whole project as a .zip} (sources, figures, data and outputs, without
+        temporary files) to send to a co-author. Copies never overwrite an existing file; Folio adds ``(2)''.
+  \item After saving, a message offers \ui{Show in folder}.
+  \item \textbf{Working with co-authors:} Folio has no built-in live co-editing or Git. Two practical routes are a shared
+        Google Drive folder (Section~\ref{sec:start}) or sending the \texttt{.zip}. Keep one person editing at a time, and use
+        History to see what changed.
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{The AI assistant}\label{sec:ai}
+The assistant is a chat panel under the editor. It is \emph{Claude} (through the Claude Code program) or \emph{Codex}
+(through the OpenAI Codex program). Both must be installed and signed in once; see the Installation Guide. Claude Code needs
+a paid Claude plan or an Anthropic Console account.
+\begin{figure}[tbp]
+\shot{1}{assistant-top.png}
+\caption{An answer from the assistant. The small boxes above the text show what it looked at: the catalogue of the
+folder, a search, and three papers.}\label{fig:assistant}
+\end{figure}
+
+\subsection{The message box}
+Type in \ui{Ask anything} and press \key{Enter} (\key{Shift+Enter} makes a new line). The assistant is given, automatically:
+the file you have open and the cursor line, the text you have selected, your latest compile errors, and any files you attached.
+The controls under the box are, from left to right:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.23\linewidth} L@{}}
+\toprule
+\ui{Paperclip} & Attach files or images (Section~\ref{sec:attach}).\\
+\ui{+} & Quick actions, \emph{Compile after Claude edits}, \emph{Reference folders\ldots}, \emph{New chat}.\\
+\ui{Claude / Codex} & Which assistant to use. A chat continues with the assistant that started it; switching starts a fresh session (the conversation you see stays).\\
+Model name & Shows the current model and effort. Click it, or type \cmd{/model} in the box, to choose (see below).\\
+\ui{Edit / Ask} & \textbf{Edit:} the assistant has full permissions: it may change your files, run programs and download from the internet. \textbf{Ask:} it may only read and answer.\\
+Round arrow & Send. While it works the button becomes a red stop square: click it to stop.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\paragraph{Choosing the model and effort.} As in a terminal, type \cmd{/} in the message box to see the commands.
+\cmd{/model} lists the models of the active assistant (for Codex, the ones your own account offers; \emph{Other\ldots} accepts a typed name)
+and then the effort levels, i.e.\ how long it thinks before answering (higher is slower and can be better for hard problems).
+\cmd{/effort} changes only the effort, and you can type the value directly, for example \cmd{/model opus} or \cmd{/effort high}.
+\emph{Default} uses your own Claude Code or Codex setting.
+
+\paragraph{Tokens used.} As in the terminal, Folio shows how much the assistant reads and writes, counted in
+\emph{tokens} (pieces of words; 1{,}000 tokens are roughly 750 English words).
+\begin{itemize}
+  \item \textbf{While it works}, the panel header shows the time so far and the tokens written, e.g.\ ``12s $\cdot$ $\downarrow$ 1.2k tokens''.
+  \item \textbf{Under each reply}, a grey line such as ``3.5s $\cdot$ context 4\% $\cdot$ 296 tokens written''. Point at it for the
+        details, including how much was \emph{read}.
+  \item \textbf{Context} is how much of the model's working memory the conversation fills. When it gets high (the counter turns
+        orange at 80\%), start a new chat with the pencil button.
+  \item \textbf{In the header}, the current chat: e.g.\ ``15\% context $\cdot$ 41k written''. Click it, or type
+        \cmd{/usage}, for a summary that also shows how much of your \textbf{Claude plan's 5-hour and weekly limits} is used and when
+        they reset. Folio warns you when Claude reports that a limit is nearly used up.
+  \item The summary also shows the \emph{tokens read in total}, which can run into millions. That is normal: every step (each
+        reply, each file read or edit) re-reads the whole conversation, mostly from a cache, which is quick and counts much less
+        towards your plan.
+  \item The price ``at API prices'' is for information only: a Claude Pro/Max plan is not charged per token, but the tokens count
+        towards the plan's limits. Codex shows tokens too, but it does not report plan limits to Folio.
+\end{itemize}
+
+Above the box are four quick buttons: \ui{Fix errors} (fix the listed compile errors), \ui{Explain selection},
+\ui{Polish writing} (improve the selected text without touching LaTeX commands) and \ui{Review document} (a list of the most
+important issues, without editing). \ui{Reference folders} is described in Section~\ref{sec:library}. The buttons stay on
+one line: in a narrow panel the last ones are hidden (type the request instead, or widen the panel).
+
+The assistant's area (conversation, quick buttons and message box) starts at a little under half of the column, so the editor
+keeps most of the height. Drag the \ui{Claude} header bar, or the line above it, to change the split; Folio remembers it.
+
+\tip{Use \ui{Ask} while you are learning or exploring, and \ui{Edit} when you want something changed. Select a paragraph
+and press \key{Ctrl+L} to ask about exactly that text.}
+
+\subsection{Edit mode and reviewing changes}\label{sec:review}
+In \ui{Edit} mode the assistant changes files directly and Folio reloads them. Changed lines are highlighted in the editor
+(\key{Ctrl+Z} undoes them). Under its reply a \textbf{review card} lists every file it changed (Figure~\ref{fig:review}).
+
+Edit mode gives the assistant the same full permissions as Claude Code in a terminal, without asking first. It can, for example,
+search the web and \textbf{download papers or data} into your project (``Find the five most cited papers on X and save them in a
+\texttt{Literature} folder''), install R packages, or run R and LaTeX itself. Downloaded files join the folder catalogue
+(Section~\ref{sec:library}) automatically the next time you ask.
+\begin{figure}[tbp]
+\shot{1}{edit-done.png}
+\caption{After an edit: the review card under the reply lists the changed files with the number of lines added and
+removed. Here the assistant added a paragraph to \texttt{main.tex} and a matching entry to \texttt{references.bib}.}\label{fig:review}
+\end{figure}
+\begin{itemize}
+  \item \ui{Review changes} opens a before/after view for that file. Step through the changes and choose
+        \ui{Undo this change}, \ui{Undo all in this file}, or \ui{Keep \& close}.
+  \item \ui{Keep all} accepts everything and dismisses the card. \ui{Undo all} puts every file back as it was before your request.
+  \item \textbf{History} also keeps a snapshot from before and one from after each request (Figure~\ref{fig:history}), so you can
+        compare or restore later as well. (A ``before'' snapshot is skipped when nothing has changed since the previous one.)
+\end{itemize}
+\begin{figure}[tbp]
+\begin{center}\begin{minipage}{0.34\linewidth}\shot{1}{history-list.png}\end{minipage}\end{center}
+\caption{The \ui{History} tab, newest snapshot first. Entries starting with ``After Claude'' are made when the assistant
+has finished a request; ``Project opened'' is the starting point. Click a file under an entry to compare it.}\label{fig:history}
+\end{figure}
+
+\subsection{Chats}
+Each conversation is saved with its project. The \ui{Chats} tab (left) lists them; click one to continue. The \ui{New chat}
+button (pencil icon) starts a clean conversation, which is also a good idea when you change topic, because a long chat makes
+the assistant slower. Chats are stored on this computer only.
+\begin{itemize}
+  \item Folio reopens what you had open: the same chat, or a new empty chat if you had started one before closing Folio.
+  \item \ui{Clear chat} (bin icon, next to the pencil) deletes the open conversation and starts a new one, after asking.
+  \item The \ui{Chats} tab has \ui{New chat} and \ui{Delete all chats} buttons at the top; the $\times$ beside a chat deletes just that one.
+  \item Deleting chats never changes your files.
+\end{itemize}
+
+\subsection{Attaching files and pictures}\label{sec:attach}
+Click the paperclip, choose \ui{+} $\rightarrow$ \emph{Attach files or images\ldots}, drag files onto the panel, or paste a screenshot
+with \key{Ctrl+V}. Files appear as small chips above the message (click $\times$ to remove one) and are saved in the project's
+\texttt{attachments} folder. The assistant reads images, PDFs, text, CSV and Word files (Word files are converted to text for
+it). Pictures saved there can go straight into your document, for example \verb|\includegraphics{attachments/chart.png}|.
+
+\subsection{Good prompts}
+The assistant works best when it knows \emph{what}, \emph{where} and \emph{how much}. Examples:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth} L@{}}
+\toprule
+\textbf{Instead of\ldots} & \textbf{try\ldots}\\
+\midrule
+``Improve this'' & ``Rewrite the selected paragraph to be about 30\% shorter. Keep every number and citation, and the LaTeX commands.''\\
+``Fix my paper'' & ``Fix the compile errors, and tell me in one sentence what was wrong.'' (or press \ui{Fix errors})\\
+``Write the literature review'' & ``Using the papers in the Literature folder, write 4 paragraphs for Section 2 on tariff pass-through. Cite with \verb|\citet|, add missing entries to \texttt{references.bib}, and say which file and page each claim comes from.''\\
+``Check my numbers'' & ``Compare every number in the Results section with the tables in the Results folder and list differences.''\\
+``Make a table'' & ``Turn \texttt{Data/summary.csv} into a booktabs table with three decimals and put it after the data description.''\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{What the assistant can and cannot do}
+It can read and edit your text files, run LaTeX, Quarto, R and Pandoc to test its changes, search the web for documentation, and
+read your papers, data and images (Section~\ref{sec:library}). It cannot see the PDF preview itself, and it does not remember
+other chats. It can make mistakes, especially with numbers, quotations and references. See Section~\ref{sec:safe}.
+
+%---------------------------------------------------------------------------------------------------
+\section{Letting the assistant read your whole folder}\label{sec:library}
+The assistant is not limited to the open document. \textbf{Everything in the project folder is its working library}: papers
+(PDF), Word files, data (CSV, Excel, Stata, R) and images or graphs.
+
+\subsection{How it works}
+When you open a project, Folio quietly prepares the folder for the assistant:
+\begin{enumerate}
+  \item It makes a \textbf{catalogue}: every file with its number of pages, approximate word count and its opening words.
+  \item It makes a \textbf{plain-text copy of every PDF and Word file}, with page marks, because assistants read text much
+        faster and more reliably than PDF files.
+  \item These copies are kept in a hidden \texttt{.latexstudio} folder inside the project. They do not appear in your file list,
+        History, search or \texttt{.zip} exports, and Folio only converts files that are new or have changed. A folder of 100 papers
+        takes about a minute the first time and seconds afterwards; the chat says ``Reading \ldots\ files in the folder'' while it works.
+\end{enumerate}
+When you then ask about your papers, results, data or graphs, the assistant reads the catalogue first, searches the texts,
+opens the relevant files, and tells you which file (and page) each statement comes from. For a request about \emph{all} papers
+it goes through every relevant paper in batches rather than sampling. The small boxes in Figure~\ref{fig:assistant} show these steps.
+
+\subsection{Writing in one folder, sources in others}\label{sec:refs}
+A common layout is a project folder with sub-folders for everything:
+\begin{center}
+\begin{tabular}{@{}l@{\qquad}l@{}}
+\texttt{Trade Review$\backslash$} & \\
+\texttt{\quad Writing$\backslash$} & main.tex, references.bib \textbf{(open this folder in Folio)}\\
+\texttt{\quad Literature$\backslash$} & PDFs of papers\\
+\texttt{\quad Data$\backslash$} & CSV, Excel, Stata files\\
+\texttt{\quad Results$\backslash$} & tables, figures\\
+\end{tabular}
+\end{center}
+Open the \emph{Writing} folder as the project. That is where compiling, History and the assistant's edits happen. Then let the
+assistant \emph{also read} the other folders by adding them as \textbf{reference folders}:
+\begin{enumerate}
+  \item When you open such a project for the first time, Folio offers to include the neighbouring folders
+        (Figure~\ref{fig:refs}, left). Click \ui{OK} to include them. (Folio does not offer folders that hold their own LaTeX
+        projects, empty folders, or folders such as Documents.)
+  \item Later, click the \ui{Reference folders} button under the editor (Figure~\ref{fig:refs}, right) to \emph{add a folder},
+        \emph{remove} one, or add \emph{the folder above this one}. It is also in the project-name menu, in the \ui{+}
+        menu and in the right-click menu of the file list. The button shows how many folders are included.
+\end{enumerate}
+\begin{figure}[tbp]
+\begin{center}
+\begin{minipage}[c]{0.47\linewidth}\shot{1}{suggest.png}\end{minipage}\hfill
+\begin{minipage}[c]{0.49\linewidth}\shot{1}{refs.png}\end{minipage}
+\end{center}
+\caption{Left: the question when a project with neighbouring folders is opened. Right: the \ui{Reference folders}
+menu, with the three included folders.}\label{fig:refs}
+\end{figure}
+Reference folders are \textbf{read-only sources} for the assistant: it uses them for facts, numbers, figures and citations,
+cites them by full path, and only changes something there if you explicitly ask. (This is an instruction to the assistant, not a
+lock; if the files are precious, keep a backup.) Each project remembers its own list.
+
+\subsection{Limits to know about}
+\begin{itemize}
+  \item \textbf{Scanned PDFs} (pictures of pages, no text) cannot be converted. The catalogue marks them, and the assistant
+        looks at them as images, which is slower. OCR the PDF first if you can.
+  \item \textbf{Old \texttt{.doc} files} are not converted; save them as \texttt{.docx}.
+  \item \textbf{Excel, Stata and R data files} are read through R (\texttt{Rscript}), which must be installed.
+  \item \textbf{Big jobs are slow and use a lot of your allowance.} A careful review of 100 papers reads a great deal of text.
+        For a first try, name a topic or use one sub-folder, or ask for a table of contents of the literature first.
+  \item \textbf{Folio reads at most} about 5000 files per project and goes at most eight folders deep.
+  \item The assistant can still misread a table in a PDF or paraphrase a result slightly wrongly. Always check numbers and
+        quotations against the page it names (Section~\ref{sec:safe}).
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{Recipes: worked examples}\label{sec:recipes}
+\subsection{A literature review from your papers}
+\begin{enumerate}
+  \item Put the PDFs in a \emph{Literature} folder, open your \emph{Writing} folder in Folio, and include the Literature
+        folder (Section~\ref{sec:refs}). Wait until the chat has finished reading (the first time only).
+  \item In \ui{Ask} mode: \emph{``List the papers in the Literature folder in a table: authors, year, question, data, main
+        result.''} Check the table against what you know.
+  \item Ask for structure: \emph{``Suggest three ways to organise a literature review on these papers, with one line each.''}
+  \item Switch to \ui{Edit} mode: \emph{``Write the section \emph{Related literature} in main.tex following option 2. Cite with
+        \texttt{\textbackslash citet}, add the missing entries to references.bib, and keep it under 600 words.''}
+  \item Open the \ui{Review changes} view, read every sentence against its source, and use \ui{Undo this change} for anything
+        that is wrong. Add what you know that the papers do not say.
+\end{enumerate}
+
+\subsection{Checking that the text matches your results}
+Keep tables and outputs in a \emph{Results} folder and include it as a reference folder. Ask: \emph{``Compare every number in
+Section 5 of main.tex with the tables in the Results folder. List each mismatch with the file and the line.''} Use \ui{Ask}
+mode so nothing is changed, and fix the mismatches yourself or in a second \ui{Edit} request.
+
+\subsection{Understanding a chart or a data file}
+Save charts as PNG in your project or a reference folder, and ask: \emph{``What does figures/growth.png show? Suggest a caption
+and a one-sentence description for the text.''} For data: \emph{``Summarise Data/country\_panel.csv: variables, number of
+observations, missing values.''} For Excel or Stata files the assistant uses R.
+
+\subsection{A Word version for a co-author or a journal}
+Choose \ui{PDF + Word} in the Compile menu, compile, then open the \texttt{.docx} from the bar above the PDF. Check equations
+and tables in Word; close the file before compiling again. To use a journal's Word template styles, put its
+\texttt{reference.docx} in the project folder (Section~\ref{sec:word}).
+
+\subsection{Replying to referees}
+Create a project from the \ui{Response to referees} template. Paste each referee comment into a box and write the reply under it.
+Ask the assistant: \emph{``Check that each reply addresses the comment above it, and list comments that I have not answered
+yet.''} Keep the revised manuscript in a second project folder and refer to its line numbers.
+
+\subsection{Moving between computers}
+Use \ui{Save new projects in Google Drive} (Section~\ref{sec:start}). Install Folio and sign in to Google Drive on the other
+computer; the project appears in the list. Saved assistant chats stay on the computer where you made them.
+
+%---------------------------------------------------------------------------------------------------
+\section{Using the assistant responsibly}\label{sec:safe}
+\begin{itemize}
+  \item \textbf{You are responsible for the content.} The assistant can misread, misquote or invent. It can produce
+        references that do not exist if it is not given the papers. Verify citations, numbers and quotations against the sources,
+        especially before submission.
+  \item \textbf{Check what a journal or university allows.} Many publishers and institutions have rules about AI assistance.
+        Folio's History and the review card give you a record of what was changed and when.
+  \item \textbf{Privacy.} Whenever the assistant reads a file (your text, a paper, a data set, an attachment), the part it
+        opens is sent to the provider you chose (Anthropic for Claude, OpenAI for Codex) under your own account. Do not point it
+        at confidential or personal data that you are not allowed to share. Folio does not send anything if you do not use the
+        assistant. The text copies of your PDFs are made on your computer only.
+  \item \textbf{Keep control.} Use \ui{Ask} mode to explore, review every edit before keeping it, and keep important folders
+        backed up (Google Drive, an external disk or a \texttt{.zip}). In \ui{Edit} mode the assistant does not ask before it
+        runs a program or downloads a file, and History and the review card only cover the project folder.
+\end{itemize}
+
+%---------------------------------------------------------------------------------------------------
+\section{Troubleshooting}\label{sec:trouble}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth} L@{}}
+\toprule
+\textbf{Problem} & \textbf{What to do}\\
+\midrule
+The taskbar shows \emph{Microsoft Edge} instead of Folio, or pinning pins Edge & Folio's window is an Edge app window, and Folio gives it its own identity a few seconds after it opens. Unpin any old Edge icon, start Folio from the Start menu or Desktop shortcut, wait a few seconds, then right-click the Folio taskbar icon and choose \ui{Pin to taskbar}. (If you pin within the first seconds, the icon may still say Edge; unpin it and pin again.)\\
+Compile fails with a missing \texttt{.sty} or \texttt{.cls} & Make sure MiKTeX is set to install missing packages automatically (MiKTeX Console $\rightarrow$ Settings), then compile again.\\
+Compiling seems stuck on the first run & XeLaTeX/LuaLaTeX build a font cache first (minutes). Wait; later runs take seconds.\\
+``\textit{file}.docx is open in Word'' & Close the document in Word and compile again.\\
+Word output: ``Pandoc was not found'' & Install Pandoc (RStudio and Quarto include it) and reopen Folio.\\
+The assistant ends without a reply & Check that \texttt{claude} (or \texttt{codex}) works in a PowerShell window and that you are signed in; for Claude check that your plan includes Claude Code.\\
+``This conversation could not be resumed'' & Start a new chat (pencil button). This can happen after renaming or moving a project.\\
+The assistant says it cannot read a paper & The PDF is probably a scan. Ask it to look at the pages as images, or OCR the file first. Old \texttt{.doc} files: save as \texttt{.docx}.\\
+The assistant does not see my Literature folder & Open the \emph{Writing} folder, click \ui{Reference folders} under the editor and add the folder.\\
+Reading the folder takes long & The first time, every PDF is converted. Later only changed files are. Very large folders: use a sub-folder.\\
+Citation palette finds nothing from Zotero & Open Zotero and tick \emph{Allow other applications\ldots}, or use an exported library \texttt{.bib} file.\\
+The picture does not show after pasting & Compile again; the file is in \texttt{figures/}.\\
+Rename project says Windows would not rename the folder & Close Word, a PDF viewer or Explorer windows that use files in it.\\
+After the laptop wakes from sleep, Folio shows ``Reconnecting\ldots'' & Wait a few seconds; the window reconnects by itself. A reply from the assistant that was running when the laptop went to sleep stops: send the message again. If the banner says the background service is not responding, close the window and open Folio again.\\
+Nothing happens when starting Folio & Wait 5--10 seconds. Look at \texttt{\%APPDATA\%$\backslash$LatexClaudeStudio$\backslash$server.log}.\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%---------------------------------------------------------------------------------------------------
+\appendix
+\section{Keyboard shortcuts}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}p{0.27\linewidth} L@{}}
+\toprule
+\textbf{Shortcut} & \textbf{Action}\\
+\midrule
+Ctrl+S & Save (and compile if \emph{Compile on save} is on)\\
+Ctrl+Enter & Compile\\
+Ctrl+Shift+Enter & Compile all documents in the project\\
+Ctrl+L & Ask the assistant (uses the selected text)\\
+Ctrl+J & Show the cursor's position in the PDF\\
+Ctrl+O & Open a file\\
+Ctrl+P & Print the PDF\\
+Ctrl+B / Ctrl+I & Bold / italic (\verb|\textbf| and \verb|\textit|, or Markdown)\\
+Ctrl+/ & Comment or uncomment the line\\
+Ctrl+H & Find and replace\\
+Ctrl+G & Go to a line\\
+Ctrl+Shift+F & Search (and replace) in all files\\
+Ctrl+V & Paste; cells copied from Excel or Word become a table\\
+Ctrl+Shift+C & Insert a citation from your library\\
+Ctrl+. & Spelling suggestions for the word at the cursor\\
+Ctrl+= / Ctrl+- & Larger / smaller text\\
+Ctrl+\textbackslash & Show or hide the sidebar\\
+F2 & Rename the open file\\
+F1 & Open or close this user guide\\
+Esc & Close the user guide, a menu, the equation preview or Settings; on the start page: return to the open project\\
+Arrows, Page Up/Down & In full-screen PDF: previous / next page\\
+Enter / Shift+Enter & Send the message / new line in the message box\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Where Folio keeps things}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.38\linewidth} L@{}}
+\toprule
+\textbf{What} & \textbf{Where}\\
+\midrule
+Your documents & Wherever you keep them (by default \texttt{Documents$\backslash$Folio Projects}). Folio never moves them by itself.\\
+Program files & \texttt{\%LOCALAPPDATA\%$\backslash$Programs$\backslash$Folio}\\
+Settings (recent projects, engine, model\ldots) & \texttt{\%APPDATA\%$\backslash$LatexClaudeStudio$\backslash$settings.json}\\
+Log file for problems & \texttt{\%APPDATA\%$\backslash$LatexClaudeStudio$\backslash$server.log}\\
+History snapshots and the assistant's text copies & In the project: hidden folder \texttt{.latexstudio} (\texttt{history}, \texttt{library}, Word-export cache)\\
+Pasted pictures & \texttt{figures} in the project\\
+Attached files & \texttt{attachments} in the project\\
+Saved chats & In Folio's browser storage on this computer, per project\\
+\bottomrule
+\end{tabularx}
+\end{center}
+The settings folder is called \texttt{LatexClaudeStudio}; this is only an internal name.
+
+\section{About Folio}
+Folio is developed by \textbf{Dr.\ Tariq Masood, Aligarh Muslim University, Aligarh}. Choose \ui{About Folio} in the
+\ui{Help} menu, or click \ui{About} at the bottom left of the start page,
+to see the version number and this credit. The version also appears under \ui{Settings} $\rightarrow$ \ui{Apps} on Windows,
+with the same name as publisher. \copyright{} 2026 Dr.\ Tariq Masood.
+
+Folio is free software under the \textbf{MIT License}: you may use, copy, change and share it, also with colleagues and
+students, as long as the copyright notice stays with it. It comes without any warranty. The licence text is the file
+\texttt{LICENSE.txt} in the Folio installation folder. Folio includes open-source components (Monaco Editor, PDF.js, KaTeX,
+Typo.js with English dictionaries, Node.js and two citation styles); they keep their own licences, listed in
+\texttt{THIRD-PARTY-NOTICES.txt} in the same folder.
+
+\section{Words used in this guide}
+\begin{description}[leftmargin=2.8cm,style=nextline]
+  \item[Project] A folder with your document and its files.
+  \item[Main file] The file that is compiled; other files are brought in by \verb|\input|.
+  \item[Compile] Turn your source (\texttt{.tex}, \texttt{.qmd}, \ldots) into a PDF, Word or HTML file.
+  \item[Snapshot] A copy of your text files, saved automatically, that History can compare and restore.
+  \item[Assistant] Claude or Codex, the AI in the chat panel.
+  \item[Edit / Ask] Assistant modes: may change files / only answers.
+  \item[Reference folder] A folder outside the project that the assistant may read.
+  \item[Catalogue] The list of all files in the library, kept in a hidden folder, that the assistant reads first.
+  \item[Review card] The box under an answer that lists changed files and lets you keep or undo them.
+  \item[SyncTeX] The link between a place in the PDF and the line of source that made it.
+\end{description}
+
+\end{document}
