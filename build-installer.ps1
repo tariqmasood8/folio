@@ -1,6 +1,6 @@
 # Builds dist\Folio-Setup-<version>.exe with Inno Setup.
-# Usage:  powershell -ExecutionPolicy Bypass -File build-installer.ps1 [-Version 1.2.0]
-param([string]$Version = '1.2.0')
+# Usage:  powershell -ExecutionPolicy Bypass -File build-installer.ps1 [-Version 1.2.1]
+param([string]$Version = '1.2.1')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 

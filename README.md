@@ -8,7 +8,7 @@ A desktop LaTeX editor that uses the TeX engines already installed on this PC (M
 and the Claude Code CLI you're already signed in to. No API key is needed.
 
 ## Download
-Windows 10/11. Get **Folio-Setup-1.2.0.exe** and the two PDF guides (*Installation Guide*, *User Guide*) from the
+Windows 10/11. Get **Folio-Setup-1.2.1.exe** and the two PDF guides (*Installation Guide*, *User Guide*) from the
 [Releases page](https://github.com/tariqmasood8/folio/releases/latest), then follow the Installation Guide.
 - Needs [MiKTeX](https://miktex.org) for LaTeX. Optional: [Pandoc](https://pandoc.org) (Word output), Quarto / R, and
   [Claude Code](https://claude.com/claude-code) (paid Claude plan or Anthropic Console account) or the OpenAI Codex CLI for the assistant.
@@ -238,14 +238,14 @@ above the PDF lets you open it in Word or show it in its folder.
 - Close the `.docx` in Word before recompiling, because Word locks the file. The app will remind you.
 
 ## Install / uninstall
-- **Install:** run `Folio Installer\Folio-Setup-1.2.0.exe` (the folder also has the PDF guides: *Installation Guide* and the detailed *User Guide*; `Folio-Installer-1.2.0.zip` is the same, ready to send). It installs per-user to
+- **Install:** run `Folio Installer\Folio-Setup-1.2.1.exe` (the folder also has the PDF guides: *Installation Guide* and the detailed *User Guide*; `Folio-Installer-1.2.1.zip` is the same, ready to send). It installs per-user to
   `%LOCALAPPDATA%\Programs\Folio` with no admin rights needed, and brings its own copy of Node.js.
 - **Uninstall:** Settings → Apps → *Folio* → Uninstall, or Start menu → *Uninstall Folio*.
   It asks whether to also delete your settings and chat history. Your `.tex` documents are never touched.
 - The installer warns if MiKTeX or the Claude Code CLI is missing.
 
 ## Building a new installer (for developers)
-`powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Version 1.2.0`
+`powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Version 1.2.1`
 needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Installing a newer version over an old one upgrades it in place.
 
 ## Pin Folio to the taskbar

@@ -1,10 +1,10 @@
-Folio 1.2.0 - writing studio for LaTeX, Markdown, Quarto and R Markdown, with the Claude AI assistant
+Folio 1.2.1 - writing studio for LaTeX, Markdown, Quarto and R Markdown, with the Claude AI assistant
 ====================================================================================================
 Developed by Dr. Tariq Masood, Aligarh Muslim University, Aligarh.
 Free software under the MIT License (LICENSE.txt and THIRD-PARTY-NOTICES.txt are in the Folio folder after installing).
 
 What's in this folder
-  Folio-Setup-1.2.0.exe                     The installer. It is self-contained; this is the only file needed to install.
+  Folio-Setup-1.2.1.exe                     The installer. It is self-contained; this is the only file needed to install.
   Folio - Installation Guide.pdf            Prerequisites, installation, a short feature overview, troubleshooting.
   Folio - User Guide.pdf                    The detailed guide to using Folio (start here after installing): writing, compiling,
                                             Word output, the AI assistant, reading your papers and data, worked examples.
@@ -25,7 +25,7 @@ Quick start (Windows 10/11, 64-bit)
        Quarto / R Markdown ........ R + Quarto (RStudio includes Quarto and Pandoc)
        Sync between computers ..... Google Drive for desktop
        Citations .................. Zotero (with the Better BibTeX plugin)
-  4. Run Folio-Setup-1.2.0.exe.
+  4. Run Folio-Setup-1.2.1.exe.
      If Windows SmartScreen appears: click "More info", then "Run anyway" (the installer is not code-signed).
 
 No administrator rights are needed. Uninstall any time from Settings > Apps > Installed apps.

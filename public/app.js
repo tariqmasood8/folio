@@ -717,9 +717,11 @@ async function deleteProject(p) {
 }
 // first-page thumbnails, rendered with pdf.js and cached in localStorage until the PDF changes
 const thumbQ = []; let thumbBusy = false;
+// 440 px wide: sharp on 125-200 % Windows scaling (220 px thumbnails looked blurry); older cached ones are re-made once
+const THUMB_W = 440;
 function queueThumb(p, el) {
   const key = 'thumb:' + p.path.toLowerCase(); const c = store.get(key, null);
-  if (c && c.m === p.pdfMtime) { el.innerHTML = `<img src="${c.d}" alt="">`; return; }
+  if (c && c.m === p.pdfMtime && c.w === THUMB_W) { el.innerHTML = `<img src="${c.d}" alt="">`; return; }
   thumbQ.push({ p, el, key }); runThumbs();
 }
 async function runThumbs() {
@@ -732,12 +734,12 @@ async function runThumbs() {
       if (!r.ok) continue;
       const doc = await pdfjs.getDocument({ data: new Uint8Array(await r.arrayBuffer()), isEvalSupported: false }).promise;
       const page = await doc.getPage(1);
-      const vp0 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: 220 / vp0.width });
+      const vp0 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: THUMB_W / vp0.width });
       const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
       await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-      const d = cv.toDataURL('image/jpeg', 0.72);
+      const d = cv.toDataURL('image/jpeg', 0.8);
       doc.destroy();
-      store.set(key, { m: p.pdfMtime, d });
+      store.set(key, { m: p.pdfMtime, d, w: THUMB_W });
       el.innerHTML = `<img src="${d}" alt="">`;
     } catch {}
   }

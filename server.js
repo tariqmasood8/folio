@@ -24,7 +24,7 @@ const DATA_DIR = path.join(process.env.APPDATA || APP_DIR, 'LatexClaudeStudio');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const TOKEN = crypto.randomBytes(24).toString('hex');
 // About Folio (shown in the app's About dialog and on the start page). Bump the version here with every release.
-const APP_INFO = { name: 'Folio', version: '1.2.0', developer: 'Dr. Tariq Masood', affiliation: 'Aligarh Muslim University, Aligarh', year: 2026 };
+const APP_INFO = { name: 'Folio', version: '1.2.1', developer: 'Dr. Tariq Masood', affiliation: 'Aligarh Muslim University, Aligarh', year: 2026 };
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ---------------------------------------------------------------- settings
