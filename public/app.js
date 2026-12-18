@@ -446,6 +446,11 @@ function syncAI() {
   $('modeSel').title = `Edit: ${aiName()} may change your files. Ask: answers only.`;
   $('prompt').placeholder = (S.provider === 'codex' ? 'Ask Codex anything' : 'Ask anything') + ', or type /';
   $('btnAttach').title = `Attach files or images for ${aiName()} (you can also drag them here or paste a screenshot)`;
+  $('btnAskFix').textContent = '✦ Fix with ' + aiName();
+  if (!S.chat) $('chatTitle').textContent = aiName();
+  $('btnDockSide').title = document.body.classList.contains('claude-side') ? `Move ${aiName()} below the editor` : `Move ${aiName()} to its own column (beside the editor)`;
+  { const l = $('claudeAutoCompile'); if (l && l.parentNode && l.nextSibling) l.nextSibling.textContent = ` Compile after ${aiName()} edits`; }
+  { const n = document.querySelector('#chatList .empty-note'); if (n) n.textContent = n.textContent.replace(/Ask (Claude|Codex)/, 'Ask ' + aiName()); }
   if (S.root !== undefined) updateSysHint();
   const emp = document.querySelector('#chat .chat-empty'); if (emp) emp.innerHTML = emp.innerHTML.replace(/Ask (Claude|Codex) to write/, 'Ask ' + aiName() + ' to write');
   if (S.provider === 'codex' && !S.codex && state.codex) loadCodexModels();
@@ -464,8 +469,10 @@ function updateSysHint() {
 syncAI();
 const FMT_LABEL = { pdf: 'PDF', docx: 'DOCX', both: 'PDF+DOCX', html: 'HTML' };
 function updateFmtTag() {
-  $('fmtTag').textContent = FMT_LABEL[S.format];
-  $('fmtTag').classList.toggle('docx', S.format !== 'pdf');
+  const tgt = S.root && typeof compileTarget === 'function' ? compileTarget() : null;
+  const eff = S.format === 'html' && tgt && !isDocFile(tgt) ? 'pdf' : S.format;   // LaTeX has no HTML output: it makes a PDF
+  $('fmtTag').textContent = FMT_LABEL[eff];
+  $('fmtTag').classList.toggle('docx', eff !== 'pdf');
   $('btnCompile').title = `Compile to ${{ pdf: 'PDF', docx: 'Word (.docx)', both: 'PDF and Word (.docx)', html: 'HTML (Markdown/Quarto/R Markdown; LaTeX makes a PDF)' }[S.format]} (Ctrl+Enter). Change it with the ⌄ menu.`;
 }
 updateFmtTag();
@@ -799,6 +806,7 @@ async function openPath(p) {
     const r = await api('open', { path: p });
     closeAllTabs();
     S.root = r.root; S.main = r.main; S.tree = r.tree; S.lastCompile = null; S.pdfRel = null;
+    S.format = r.format || state.settings.format || 'pdf'; state.settings.format = S.format; updateFmtTag();
     indexCache.at = 0;
     state.settings.recent = [r.root, ...state.settings.recent.filter((x) => !samePath(x, r.root))];
     const name = r.root.split(/[\\/]/).pop();
@@ -1040,7 +1048,7 @@ function treeMenu(anchor, n) {
   items.push('-');
   items.push(['New file here…', () => newFile(n.dir ? n.path : n.path.split('/').slice(0, -1).join('/'))]);
   items.push(['Show in Explorer', () => api('reveal', { root: S.root, path: n.path })]);
-  if (!n.dir) items.push(['Ask Claude about this file', () => { focusClaude(); $('prompt').value = `About ${n.path}: `; }]);
+  if (!n.dir) items.push([`Ask ${aiName()} about this file`, () => { focusClaude(); $('prompt').value = `About ${n.path}: `; }]);
   popMenu(anchor, items);
 }
 const underPath = (p, base) => samePath(p, base) || p.toLowerCase().startsWith(base.toLowerCase() + '/');
@@ -1106,7 +1114,10 @@ async function newFile(dir = '') {
   try { await api('new-file', { root: S.root, path: name, template: isDocFile(name) }); await refreshTree(); openTab(name); }
   catch (e) { toast(e.message); }
 }
-async function refreshTree() { if (!S.root) return; S.tree = (await api('tree', { root: S.root })).tree; indexCache.at = 0; renderTree(); updateRBtn(); }
+async function refreshTree() { if (!S.root) return; treeAt = Date.now(); S.tree = (await api('tree', { root: S.root })).tree; indexCache.at = 0; renderTree(); updateRBtn(); }
+// files added outside Folio (Explorer, Stata, R) show up when you come back to the window
+let treeAt = 0;
+window.addEventListener('focus', () => { if (S.root && Date.now() - treeAt > 5000) refreshTree().catch(() => {}); });
 $('btnNewFile').onclick = () => newFile();
 
 // outline (sections of the active .tex file)
@@ -1226,7 +1237,7 @@ function activate(t) {
   if (S.active && S.active !== t) S.active.view = editor.saveViewState();
   S.active = t; editor.setModel(t.model);
   if (t.view) editor.restoreViewState(t.view);
-  editor.focus(); renderTabs(); renderTree(); applyMarkers(); updateCtxLine(); renderOutline(); updateEdbar();
+  editor.focus(); renderTabs(); renderTree(); applyMarkers(); updateCtxLine(); renderOutline(); updateEdbar(); updateFmtTag();
   if (typeof pdfV !== 'undefined') showPdfOfActive();
 }
 const FILE_SVG = '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
@@ -1356,10 +1367,9 @@ async function compile(live = false, opt = {}) {
     const errs = r.items.filter((x) => x.type === 'error').length;
     if (errs) setCompileState('err', 'Compile'); else setCompileState('ok');
     $('btnCompile').title = `${r.engine} · ${r.steps.join(' → ')} · ${r.seconds}s  (Ctrl+Enter to compile)`;
-    if (r.docx && !flatFiles(S.tree).some((f) => samePath(f, r.docx))) refreshTree();
+    if ([r.pdf, r.docx, r.html].some((o) => o && !flatFiles(S.tree).some((f) => samePath(f, o)))) refreshTree();   // a new output file
     if (r.docx) { showDocx(r.docx, r.docxMtime, true); if (S.format === 'docx' && !errs) toast(`Word document saved: ${r.docx}`); }
     if (r.pdf && fmt !== 'docx' && fmt !== 'html') await loadPdf(r.pdf);
-    if (r.html && !flatFiles(S.tree).some((f) => samePath(f, r.html))) refreshTree();
   } catch (e) {
     clearInterval(tick); markPdfTab(mainPdf, 'err');
     if (opt.batch) return { main, failed: e.message, items: [] };
@@ -1426,10 +1436,12 @@ $('btnCompileMenu').onclick = () => {
 };
 $('compileMenu').querySelectorAll('input[name=engine]').forEach((r) => r.onchange = () => { S.engine = r.value; api('settings', { engine: S.engine }); });
 $('compileMenu').querySelectorAll('input[name=wcite]').forEach((r) => r.onchange = () => { S.wordCitations = r.value; api('settings', { wordCitations: r.value }); });
-$('compileMenu').querySelectorAll('input[name=format]').forEach((r) => r.onchange = () => {
-  S.format = r.value; api('settings', { format: S.format }); updateFmtTag(); updateCompileMenu();
-  if (S.format !== 'pdf' && !state.engines.pandoc) toast('Pandoc is needed for Word output and was not found. Install it from pandoc.org (RStudio/Quarto also include it).', 7000);
-});
+// Output is remembered per project (the last choice is also the default for projects that never chose one)
+function setFormat(f) {
+  S.format = f; api('project-format', { root: S.root || '', format: f }); updateFmtTag(); updateCompileMenu();
+  if (f !== 'pdf' && !state.engines.pandoc) toast('Pandoc is needed for Word output and was not found. Install it from pandoc.org (RStudio/Quarto also include it).', 7000);
+}
+$('compileMenu').querySelectorAll('input[name=format]').forEach((r) => r.onchange = () => setFormat(r.value));
 
 // "Open in RStudio": shown when RStudio is installed and the project has R-related files
 function updateRBtn() {
@@ -1467,6 +1479,17 @@ function showDocx(rel, mtime, fresh = false) {
   $('docxTime').textContent = 'Word document · ' + (mtime ? new Date(mtime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
   bar.classList.remove('hidden', 'fresh');
   if (fresh) { void bar.offsetWidth; bar.classList.add('fresh'); }
+}
+// the Word bar belongs to the document whose PDF is shown: switching PDF tabs shows that document's .docx (or no bar)
+async function docxForPdf(pdf) {
+  const d = pdf.replace(/\.pdf$/i, '.docx');
+  if (S.format === 'pdf' || (docxRel && samePath(docxRel, d))) return;
+  const root = S.root;
+  try {
+    const st = await api('stat', { root, paths: [d] });
+    if (root !== S.root || !samePath(pdfV.rel || '', pdf)) return;
+    showDocx(st.mtimes[d] ? d : null, st.mtimes[d]);
+  } catch {}
 }
 $('btnOpenDocx').onclick = () => docxRel && api('open-external', { root: S.root, path: docxRel });
 $('btnRevealDocx').onclick = () => docxRel && api('reveal', { root: S.root, path: docxRel });
@@ -1583,16 +1606,20 @@ async function loadPdf(p) {
     data = new Uint8Array(await r.arrayBuffer());
   } catch (e) { return toast(e.message); }
   if (seq !== pdfV.seq) return;
+  // LaTeX empties the PDF at the start of each pass: a zoom or resize during a compile must keep the PDF on screen
+  if (data.length < 8 || String.fromCharCode(...data.subarray(0, 5)) !== '%PDF-') return;
   const view = $('pdfView');
   const prevTab = pdfV.rel && !samePath(pdfV.rel, p) ? pdfTab(pdfV.rel) : null;
   if (prevTab) prevTab.scroll = { top: view.scrollTop, left: view.scrollLeft };
   const tab = addPdfTab(p);
   const keep = samePath(pdfV.rel || '', p) ? { top: view.scrollTop, left: view.scrollLeft, scale: pdfV.scale } : tab.scroll;
-  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  let doc;
+  try { doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise; }
+  catch { return; }   // a PDF still being written; the compile's own reload shows the finished one
   if (seq !== pdfV.seq) { doc.destroy(); return; }
   const old = pdfV.doc;
   pdfV.doc = doc; pdfV.rel = p; S.pdfRel = p;
-  renderPdfTabs(); pdfWinLoad(p);
+  renderPdfTabs(); pdfWinLoad(p); docxForPdf(p);
   const first = await doc.getPage(1);
   const base = first.getViewport({ scale: 1 });
   pdfV.scale = fitScale(view, base);
@@ -1810,7 +1837,7 @@ function selectChat(c) {
   if (S.run) return toast(aiName() + ' is still working…');
   S.chat = c;
   if (S.root) store.set(openChatKey(), c ? c.id : null);
-  $('chatTitle').textContent = c ? c.title : 'Claude';
+  $('chatTitle').textContent = c ? c.title : aiName();
   updateUsageChip();
   chatEl.innerHTML = '';
   if (!c || !c.transcript.length) chatEmpty();
@@ -1829,7 +1856,7 @@ function renderChatList() {
   bar.querySelector('[data-a=new]').onclick = () => { newChat(); setDock(true); };
   const all = bar.querySelector('[data-a=all]'); if (all) all.onclick = () => deleteAllChats();
   el.appendChild(bar);
-  if (!S.chats.length) { el.insertAdjacentHTML('beforeend', '<div class="empty-note">No chats yet. Ask Claude something below the editor.</div>'); return; }
+  if (!S.chats.length) { el.insertAdjacentHTML('beforeend', '<div class="empty-note">No chats yet. Ask ' + aiName() + ' something below the editor.</div>'); return; }
   for (const c of S.chats) {
     const d = document.createElement('div'); d.className = 'chat-item' + (c === S.chat ? ' active' : '');
     d.innerHTML = `<div class="ct">${esc(c.title)}</div><div class="cd"><span>${new Date(c.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span><button class="del" title="Delete chat">✕</button></div>`;
@@ -1986,7 +2013,7 @@ $('btnPlus').onclick = () => popMenu($('btnPlus'), [
   ['Polish selected writing', () => quick('polish')],
   ['Review the document', () => quick('review')],
   '-',
-  ['Compile after Claude edits', () => { S.claudeAutoCompile = !S.claudeAutoCompile; api('settings', { claudeAutoCompile: S.claudeAutoCompile }); }, { checked: S.claudeAutoCompile }],
+  [`Compile after ${aiName()} edits`, () => { S.claudeAutoCompile = !S.claudeAutoCompile; api('settings', { claudeAutoCompile: S.claudeAutoCompile }); }, { checked: S.claudeAutoCompile }],
   ['Reference folders…', () => setTimeout(refFoldersMenu, 0), { sub: (S.extra || []).length ? (S.extra.length + ' folder' + (S.extra.length > 1 ? 's' : '')) : 'Literature, data, results…' }],
   ['New chat', newChat],
 ], { above: true });
@@ -2337,7 +2364,7 @@ chatEl.addEventListener('click', (e) => {
   if (b.dataset.act === 'copy') { navigator.clipboard.writeText(code); toast('Copied', 1200); }
   else {
     if (!S.active) return toast('Open a file first');
-    if (S.run) return toast('Wait for Claude to finish');
+    if (S.run) return toast('Wait for ' + aiName() + ' to finish');
     editor.executeEdits('claude-insert', [{ range: editor.getSelection(), text: code, forceMoveMarkers: true }]); editor.focus();
   }
 });
@@ -2405,7 +2432,7 @@ function setClaudeSide(on) {
   else { $('middle').append(dock, comp); window.applyDock && window.applyDock(); }
   $('claudeCol').classList.toggle('hidden', !on); $('claudeSplit').classList.toggle('hidden', !on);
   $('dockSplitter').classList.toggle('hidden', on || dock.classList.contains('collapsed'));
-  $('btnDockSide').title = on ? 'Move Claude below the editor' : 'Move Claude to its own column (beside the editor)';
+  $('btnDockSide').title = on ? `Move ${aiName()} below the editor` : `Move ${aiName()} to its own column (beside the editor)`;
   $('btnDockSide').classList.toggle('on', on);
   store.set('claudeSide', on);
 }
@@ -2701,7 +2728,7 @@ $('btnWords').onclick = () => {
 // ================================================================== HISTORY (snapshots)
 async function renderHistory() {
   const el = $('historyList'); if (!S.root) return;
-  el.innerHTML = '<div class="hist-top"><button class="btn hist-save" id="btnSnapNow">Save a snapshot now</button><div class="hist-note">Folio saves a snapshot when you open the project, compile, and before and after Claude edits. Click a file to compare it with today\'s version.</div></div><div class="hist-items"><div class="empty-note"><span class="spin"></span></div></div>';
+  el.innerHTML = '<div class="hist-top"><button class="btn hist-save" id="btnSnapNow">Save a snapshot now</button><div class="hist-note">Folio saves a snapshot when you open the project, compile, and before and after Claude or Codex edits. Click a file to compare it with today\'s version.</div></div><div class="hist-items"><div class="empty-note"><span class="spin"></span></div></div>';
   $('btnSnapNow').onclick = async () => {
     const label = await ask('Name this snapshot (optional):', 'Saved by me');
     if (label === null) return;
@@ -2750,16 +2777,17 @@ async function openDiff(snap, rel, review = false) {
   $('diffSub').textContent = ` · ${snap.label} · ${new Date(snap.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
   if (!diffEd) diffEd = monaco.editor.createDiffEditor($('diffEditor'), { readOnly: true, originalEditable: false, automaticLayout: true, renderSideBySide: true, wordWrap: 'on', diffWordWrap: 'on', minimap: { enabled: false }, fontSize: 13, renderOverviewRuler: true,
     hideUnchangedRegions: { enabled: true, contextLineCount: 3, minimumLineCount: 4, revealLineCount: 10 } }); // show only the changed parts
-  if (diffState) { diffState.o.dispose(); diffState.m.dispose(); }
+  const prev = diffState;   // dispose the old texts only after the diff editor has the new ones (else Monaco throws)
   const lang = langFor(rel);
   diffState = { o: monaco.editor.createModel(old.replace(/\r\n/g, '\n'), lang), m: monaco.editor.createModel(cur.replace(/\r\n/g, '\n'), lang), snap, rel };
   diffEd.setModel({ original: diffState.o, modified: diffState.m });
+  if (prev) { prev.o.dispose(); prev.m.dispose(); }
   $('diffRestore').disabled = snap.removed.includes(rel) && !old;
   diffState.review = review; diffState.cur = -1;
   $('diffReview').classList.toggle('hidden', !review);
   $('diffRestore').classList.toggle('hidden', !!review);
-  document.querySelector('.diff-legend').innerHTML = review ? '<span>Before Claude</span><span>Now (Claude\'s version)</span>' : '<span>Earlier version</span><span>Now</span>';
-  if (review) { $('diffSub').textContent = ' · Claude\'s changes'; updateReviewBar(); setTimeout(() => { if (diffState && diffState.review && diffState.cur < 0) gotoReviewChange(1); else updateReviewBar(); }, 500); }
+  document.querySelector('.diff-legend').innerHTML = review ? `<span>Before ${aiName()}</span><span>Now (${aiName()}'s version)</span>` : '<span>Earlier version</span><span>Now</span>';
+  if (review) { $('diffSub').textContent = ` · ${aiName()}'s changes`; updateReviewBar(); setTimeout(() => { if (diffState && diffState.review && diffState.cur < 0) gotoReviewChange(1); else updateReviewBar(); }, 500); }
 }
 // ---- Review of Claude's edits: step through each change and keep it or put the earlier text back
 function reviewChanges() { return (diffEd && diffEd.getLineChanges()) || []; }
@@ -2815,11 +2843,11 @@ $('rvUndo').onclick = async () => {
   if (diffState.cur >= 0) diffState.cur--;
 };
 $('rvUndoFile').onclick = async () => {
-  if (!await ask(`Put back ${diffState.rel} exactly as it was before Claude's edit?`, '', { input: false })) return;
+  if (!await ask(`Put back ${diffState.rel} exactly as it was before ${aiName()}'s edit?`, '', { input: false })) return;
   const prev = diffState.o.getValue();
   diffState.m.setValue(prev);
   await writeReviewed(diffState.rel, prev);
-  toast('File restored to the version before Claude\'s edit', 3000); updateReviewBar();
+  toast(`File restored to the version before ${aiName()}'s edit`, 3000); updateReviewBar();
 };
 $('rvKeep').onclick = () => closeDiff();
 // A card under Claude's reply: which files changed, with Review / Undo all
@@ -2841,7 +2869,7 @@ async function addReviewCard(box, files, baseId) {
     if (old === null || old !== cur) rows.push({ rel, isNew: old === null, add, del });
   }
   if (!rows.length) return;
-  const snap = { id: baseId, label: 'Before Claude', time: Date.now(), removed: [], changed: [], added: [] };
+  const snap = { id: baseId, label: 'Before ' + aiName(), time: Date.now(), removed: [], changed: [], added: [] };
   const card = document.createElement('div'); card.className = 'review-card';
   card.innerHTML = `<div class="rc-head">✦ ${aiName()} changed ${rows.length} file${rows.length === 1 ? '' : 's'}. Review the changes, or undo them.</div>` +
     rows.map((r, i) => `<div class="rc-row"><span class="rc-name" title="${esc(r.rel)}">${esc(r.rel)}</span><span class="rc-n">${r.isNew ? 'new file' : `<b class="ad">+${r.add}</b> <b class="dl">−${r.del}</b>`}</span>${r.isNew ? '' : `<button class="pill" data-i="${i}">Review changes</button>`}</div>`).join('') +
@@ -2849,7 +2877,7 @@ async function addReviewCard(box, files, baseId) {
   card.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => openDiff(snap, rows[+b.dataset.i].rel, true));
   card.querySelector('[data-a=keep]').onclick = () => { card.classList.add('done'); card.innerHTML = '<div class="rc-head">✓ Changes kept.</div>'; };
   card.querySelector('[data-a=undo]').onclick = async () => {
-    if (!await ask('Put back all files exactly as they were before this Claude edit?', '', { input: false })) return;
+    if (!await ask(`Put back all files exactly as they were before this ${aiName()} edit?`, '', { input: false })) return;
     await saveAll();
     for (const r of rows) {
       if (r.isNew) continue;
@@ -3393,6 +3421,11 @@ function fmtAction(a, btn) {
   const md = isMd();
   const anchor = btn || $('mbInsert');
   const sel = selText();
+  // buttons that insert something new keep a selected word (e.g. one just made bold): insert after it, never over it
+  if (['ref', 'cite', 'symbol', 'figure', 'table'].includes(a) && sel) {
+    const r = editor.getSelection();
+    editor.setSelection(new monaco.Selection(r.endLineNumber, r.endColumn, r.endLineNumber, r.endColumn));
+  }
   switch (a) {
     case 'style': {
       const kinds = md ? [['normal', 'Normal text'], ['section', 'Heading 1'], ['subsection', 'Heading 2'], ['subsubsection', 'Heading 3'], ['paragraph', 'Heading 4']]
@@ -4124,10 +4157,7 @@ async function renderSettings() {
   const on = (id, ev, fn) => { const el = $(id); if (el) el[ev] = fn; };
   on('setClose', 'onclick', closeSettings);
   on('setEngine', 'onchange', (e) => { S.engine = e.target.value; api('settings', { engine: S.engine }); });
-  on('setFormat', 'onchange', (e) => {
-    S.format = e.target.value; api('settings', { format: S.format }); updateFmtTag();
-    if (S.format !== 'pdf' && !state.engines.pandoc) toast('Pandoc is needed for Word output and was not found. Install it from pandoc.org (RStudio/Quarto also include it).', 7000);
-  });
+  on('setFormat', 'onchange', (e) => setFormat(e.target.value));
   on('setWcite', 'onchange', (e) => { S.wordCitations = e.target.value; api('settings', { wordCitations: e.target.value }); });
   on('setAuto', 'onchange', (e) => $('autoCompile').onchange(e));
   on('setLive', 'onchange', (e) => $('liveCompile').onchange(e));

@@ -4,7 +4,7 @@
 #define AppName "Folio"
 #define OldName "LaTeX Studio"
 #ifndef AppVersion
-  #define AppVersion "1.2.1"
+  #define AppVersion "1.2.2"
 #endif
 #ifndef NodeExe
   #define NodeExe "C:\Program Files\nodejs\node.exe"

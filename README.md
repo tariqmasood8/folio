@@ -8,7 +8,7 @@ A desktop LaTeX editor that uses the TeX engines already installed on this PC (M
 and the Claude Code CLI you're already signed in to. No API key is needed.
 
 ## Download
-Windows 10/11. Get **Folio-Setup-1.2.1.exe** and the two PDF guides (*Installation Guide*, *User Guide*) from the
+Windows 10/11. Get **Folio-Setup-1.2.2.exe** and the two PDF guides (*Installation Guide*, *User Guide*) from the
 [Releases page](https://github.com/tariqmasood8/folio/releases/latest), then follow the Installation Guide.
 - Needs [MiKTeX](https://miktex.org) for LaTeX. Optional: [Pandoc](https://pandoc.org) (Word output), Quarto / R, and
   [Claude Code](https://claude.com/claude-code) (paid Claude plan or Anthropic Console account) or the OpenAI Codex CLI for the assistant.
@@ -32,7 +32,7 @@ banner shows if it takes a moment). A Claude reply that was running when the lap
 The app opens on a list of all your projects, with a preview of each PDF's first page. You can search, sort by name or
 last modified, and switch between list and grid view.
 - **New ⌄** creates a project in one step. Choose *Blank project*, *Article*, *Research paper* (abstract, JEL codes,
-  bibliography) or *Presentation* (Beamer), then type a name. New projects are saved in
+  bibliography) or *Presentation* (Beamer), then type a name. Research templates come with `figures` and `tables` folders for your Stata/R output. New projects are saved in
   `Documents\Folio Projects` (click the folder path at the bottom left to change it).
 - **Import ⌄** opens an existing `.tex` file or project folder from anywhere.
 - The **⋯** button on a project can show it in its folder, **rename** it (this renames its folder), **export** it as a .zip
@@ -205,18 +205,20 @@ a Quarto, R Markdown or Markdown template (**New ⌄**).
 
 ## Word (.docx) output
 Open the **Compile ⌄** menu and choose **Output**: *PDF*, *Word (.docx)* or *PDF + Word*. The Compile button shows the
-current choice (PDF / DOCX / PDF+DOCX). The Word file is saved next to your main `.tex` file (e.g. `CV.docx`), and a bar
+current choice (PDF / DOCX / PDF+DOCX). Each project remembers its own choice. The Word file is saved next to your main `.tex` file (e.g. `CV.docx`), and a bar
 above the PDF lets you open it in Word or show it in its folder.
 
 - The conversion uses **Pandoc** (already installed here; RStudio/Quarto also include it). It produces an *editable*
   Word document: real headings, lists, tables, images, Word equations, footnotes, and your reference list.
 - Folio adds:
-  - section, equation, figure and table numbers like the PDF (including appendix "A1" numbering);
+  - section, equation, figure and table numbers like the PDF (including appendix "A1" numbering; in a thesis or book with
+    chapters, figures, tables and equations are numbered by chapter: Figure 2.1, Table 5.3, (3.4));
   - `\ref`, `\eqref`, `\autoref` and `\cref` turned into those numbers;
   - PDF/EPS figures converted to images Word can show;
   - **the same reference list and citations as the PDF**: your own `thebibliography`, or the list BibTeX made with your
     `\bibliographystyle` (the `.bbl` of the last PDF compile). Citations are written as natbib prints them, with your
-    package options (round/square brackets, numbers, sort&compress). Compile the PDF first, or choose *PDF + Word*.
+    package options (round/square brackets, numbers, sort&compress), also for economics styles such as `aer` ("2007a,b");
+    `\today` gives the same date as the PDF. Compile the PDF first, or choose *PDF + Word*.
     Without a PDF compile, after adding new citations, or with biblatex, the list is formatted from the `.bib` instead
     (Folio says so in the problems list);
   - **regression tables as real Word tables**: `\multicolumn` panel headings, `\cmidrule`, `\addlinespace`, `\resizebox`,
@@ -232,22 +234,35 @@ above the PDF lets you open it in Word or show it in its folder.
     indented paragraphs (`\parindent`, none after headings) or a gap between paragraphs (`parskip`), and margins/paper from `geometry`.
     A project's own `reference.docx` switches this off;
   - an academic Word style (Times New Roman, booktabs-like tables, A4).
+  - **Beamer presentations** become a handout-style document: each slide's title is a heading, followed by its text, lists,
+    blocks (bold title line) and equations. The title slide and an outline slide are left out (Word shows the title at the top),
+    as are speaker notes; overlays (`\pause`, `<2->`, `\only`) are ignored, so every step of a slide is shown.
+  - **framed boxes** (`tcolorbox`, your own `\newtcolorbox` boxes such as a "Tip" or "Note" box, `mdframed`, `framed`) become their
+    title in bold followed by their text; `\endnote`s become Word footnotes; `enumitem` lists (incl. `\newlist`) and labels such as
+    `label=(\alph*)` are kept; a `titlepage` keeps its text. Layout-only code (`\titleformat`, `\setlength`, running heads, a
+    preamble that redefines `tabular` or `\parencite`) is ignored for Word, so it can no longer stop the export.
+    Line-spacing and alignment environments (`doublespacing`, `singlespace`, `FlushRight`) keep their text, and so do
+    decorative-font commands such as `\DeclareTextFontCommand{\textcalig}`.
+  - a `.bib` entry Pandoc cannot read (for example `@Misc{,` without a citation key, which Biber skips) no longer stops the
+    export: Folio leaves that entry out of the Word file and names it in the Logs panel. Your `.bib` file is not changed.
   Rendered images are cached in a hidden `.latexstudio` folder, so later exports are fast.
 - To control fonts, heading styles and margins, put a `reference.docx` in the project folder. Its styles are used.
   (To make one: `pandoc -o reference.docx --print-default-data-file reference.docx`, then edit the styles in Word.)
 - Limits: decorative layout (tcolorbox, custom page designs, icon fonts) is simplified. Equation numbers sit just after
   the equation rather than at the right margin. Heading spacing (`titlesec`) is Word's own.
+- If a part that holds text cannot be converted (for example a box from a package Pandoc does not know), Folio says so in the
+  Logs panel: *Some parts could not be converted and are missing from the Word file: \begin{…}*. Check those places in Word.
 - Close the `.docx` in Word before recompiling, because Word locks the file. The app will remind you.
 
 ## Install / uninstall
-- **Install:** run `Folio Installer\Folio-Setup-1.2.1.exe` (the folder also has the PDF guides: *Installation Guide* and the detailed *User Guide*; `Folio-Installer-1.2.1.zip` is the same, ready to send). It installs per-user to
+- **Install:** run `Folio Installer\Folio-Setup-1.2.2.exe` (the folder also has the PDF guides: *Installation Guide* and the detailed *User Guide*; `Folio-Installer-1.2.2.zip` is the same, ready to send). It installs per-user to
   `%LOCALAPPDATA%\Programs\Folio` with no admin rights needed, and brings its own copy of Node.js.
 - **Uninstall:** Settings → Apps → *Folio* → Uninstall, or Start menu → *Uninstall Folio*.
   It asks whether to also delete your settings and chat history. Your `.tex` documents are never touched.
 - The installer warns if MiKTeX or the Claude Code CLI is missing.
 
 ## Building a new installer (for developers)
-`powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Version 1.2.1`
+`powershell -ExecutionPolicy Bypass -File build-installer.ps1 -Version 1.2.2`
 needs Inno Setup 6 (`winget install JRSoftware.InnoSetup`). Installing a newer version over an old one upgrades it in place.
 
 ## Pin Folio to the taskbar

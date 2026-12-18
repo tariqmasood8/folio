@@ -24,7 +24,7 @@ const DATA_DIR = path.join(process.env.APPDATA || APP_DIR, 'LatexClaudeStudio');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const TOKEN = crypto.randomBytes(24).toString('hex');
 // About Folio (shown in the app's About dialog and on the start page). Bump the version here with every release.
-const APP_INFO = { name: 'Folio', version: '1.2.1', developer: 'Dr. Tariq Masood', affiliation: 'Aligarh Muslim University, Aligarh', year: 2026 };
+const APP_INFO = { name: 'Folio', version: '1.2.2', developer: 'Dr. Tariq Masood', affiliation: 'Aligarh Muslim University, Aligarh', year: 2026 };
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 // ---------------------------------------------------------------- settings
@@ -473,7 +473,7 @@ The authors declare no competing interests.
 \end{document}
 `,
   econwp: String.raw`\documentclass[12pt]{article}
-% Economics working paper / AER-style manuscript: title page, abstract, JEL codes, 1.5 spacing, tables at the end.
+% Economics working paper / AER-style manuscript: title page, abstract, JEL codes, 1.5 spacing. Put Stata/R output in tables/ and figures/ (\input{tables/...}).
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb,amsthm}
@@ -483,7 +483,7 @@ The authors declare no competing interests.
 \usepackage{setspace}\onehalfspacing
 \usepackage{natbib}
 \usepackage[colorlinks=true,allcolors=blue]{hyperref}
-\usepackage[nameinlink]{cleveref}
+\usepackage[capitalise,nameinlink]{cleveref}
 
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}{Lemma}
@@ -1202,6 +1202,13 @@ const routes = {
   'GET /api/state': async () => ({ settings: { recent: settings.recent.filter((r) => fs.existsSync(r)), model: settings.model, engine: settings.engine, autoCompile: settings.autoCompile !== false, claudeAutoCompile: settings.claudeAutoCompile !== false, format: settings.format || 'pdf', spellOn: settings.spellOn !== false, spellLang: settings.spellLang || 'en-GB', spellWords: settings.spellWords || [], bibLibrary: settings.bibLibrary || null, liveCompile: !!settings.liveCompile, wordCitations: settings.wordCitations || 'auto', provider: settings.provider === 'codex' ? 'codex' : 'claude', codexModel: settings.codexModel || '', codexEffort: settings.codexEffort || '', claudeEffort: settings.claudeEffort || '' }, ...(await detectTools()), about: APP_INFO }),
   'GET /api/codex-models': async () => await codexModels(),
   'GET /api/ping': async () => ({ ok: true }),
+  // Output (PDF / Word / both / HTML) is remembered per project; the global value is the default for projects that never chose
+  'POST /api/project-format': async (b) => {
+    if (!['pdf', 'docx', 'both', 'html'].includes(b.format)) throw new Error('Unknown output format');
+    const root = path.resolve(b.root || '');
+    if (b.root && fs.existsSync(root)) (settings.projects[root] || (settings.projects[root] = {})).format = b.format;
+    settings.format = b.format; saveSettings(settings); return { ok: true };
+  },
   'POST /api/settings': async (b) => { for (const k of ['model', 'engine', 'autoCompile', 'claudeAutoCompile', 'liveCompile', 'wordCitations', 'provider', 'codexModel', 'codexEffort', 'claudeEffort', 'format', 'spellOn', 'spellLang', 'spellWords']) if (k in b) settings[k] = b[k]; saveSettings(settings); return { ok: true }; },
   // In-app file browser (replaces native Windows dialogs, which could open hidden behind the app window)
   'POST /api/places': async () => {
@@ -1260,7 +1267,7 @@ const routes = {
     const main = await guessMain(root);
     const proj = settings.projects[root] || {};
     F.snapshot(root, 'Project opened'); // a starting point in History (skipped if nothing changed)
-    return { root, file: file || main, main, tree: await listTree(root), sessionId: proj.sessionId || null,
+    return { root, file: file || main, main, tree: await listTree(root), sessionId: proj.sessionId || null, format: proj.format || null,
       extraDirs: proj.extraDirs ? extraDirsOf(root) : null, suggestDirs: proj.extraDirs ? [] : await suggestExtraDirs(root) };
   },
   // folders the assistant may also read (Literature, Data, Results… next to the Writing folder)
@@ -1389,6 +1396,8 @@ const routes = {
     const text = doc ? doc.text.replace('TITLE', name.replace(/"/g, '\\"')) : (TEMPLATES[b.template] || TEMPLATES.blank).replace('TITLE', latexEscape(name));
     await fsp.writeFile(path.join(dir, mainName), text, 'utf8');
     if (['paper', 'elsevier', 'econwp', 'thesis'].includes(b.template) || doc) await fsp.writeFile(path.join(dir, 'references.bib'), PAPER_BIB, 'utf8');
+    // research papers: folders for the pictures and the tables Stata / R write (\input{tables/...})
+    if (['paper', 'elsevier', 'econwp', 'thesis'].includes(b.template)) for (const d of ['figures', 'tables']) await fsp.mkdir(path.join(dir, d), { recursive: true });
     rememberProject(dir, { main: mainName, created: Date.now() });
     return { ok: true, path: path.join(dir, mainName) };
   },

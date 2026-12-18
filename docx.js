@@ -82,18 +82,31 @@ function bracket(s, i) {
 const skipWs = (s, i) => { while (i < s.length && /\s/.test(s[i])) i++; return i; };
 function parseBibItems(list) {
   const items = [];
-  const re = /\\bibitem\s*/g;
-  const starts = [];
+  // \bibitem[label]{key}, and \harvarditem[short]{long}{year}{key} (harvard-family styles such as aer, agsm, dcu;
+  // natbib reads it as the author-year label "short(year)long")
+  const re = /\\(bibitem|harvarditem)(?![a-zA-Z])\s*/g;
+  const starts = [], kinds = [];
   let m;
-  while ((m = re.exec(list))) starts.push(m.index);
+  while ((m = re.exec(list))) { starts.push(m.index); kinds.push(m[1]); }
   starts.forEach((st, k) => {
+    const end = k + 1 < starts.length ? starts[k + 1] : list.length;
+    if (kinds[k] === 'harvarditem') {
+      let i = skipWs(list, st + 12);
+      const sh = bracket(list, i);
+      if (sh) i = skipWs(list, sh.end);
+      const long = group(list, i); if (!long) return;
+      const yr = group(list, skipWs(list, long.end)); if (!yr) return;
+      const key = group(list, skipWs(list, yr.end)); if (!key) return;
+      const short = (sh ? sh.body : long.body).trim();
+      items.push({ key: key.body.trim(), label: `${short}(${yr.body.trim()})${long.body.trim()}`, text: list.slice(key.end, end).trim().replace(/\\bysame\b\s*/g, '\u2014\u2014\u2014 '), n: items.length + 1 });
+      return;
+    }
     let i = skipWs(list, st + 8);
     const lab = bracket(list, i);
     if (lab) i = skipWs(list, lab.end);
     const key = group(list, i);
     if (!key) return;
-    const end = k + 1 < starts.length ? starts[k + 1] : list.length;
-    items.push({ key: key.body.trim(), label: lab ? lab.body : null, text: list.slice(key.end, end).trim(), n: items.length + 1 });
+    items.push({ key: key.body.trim(), label: lab ? lab.body : null, text: list.slice(key.end, end).trim().replace(/\\bysame\b\s*/g, '\u2014\u2014\u2014 '), n: items.length + 1 });
   });
   return items;
 }
@@ -123,7 +136,11 @@ function prepareBibliography(body, preamble, o, notes, log) {
   } else return body;
 
   const items = parseBibItems(list);
-  if (!items.length) return body;
+  if (!items.length) {
+    log.push(`bibliography: no entries could be read from the ${from === 'bbl' ? '.bbl' : 'thebibliography list'}, using citeproc`);
+    if (from === 'bbl') notes.push('The reference list in the Word file is formatted from your .bib file, so it may look different from the PDF (Folio could not read the list your bibliography style made).');
+    return body;
+  }
   const byKey = new Map(items.map((it) => [it.key, { ...it, lab: splitLabel(it.label) }]));
   if (from === 'bbl') {   // an out-of-date .bbl (a citation added since the last PDF compile): let citeproc use the .bib instead
     const cited = [...body.matchAll(/\\(?:cite(?!text)[a-z]*|Cite[a-z]*|textcite|parencite)\*?\s*(?:\[[^\]]*\]\s*){0,2}\{([^}]*)\}/g)].flatMap((m) => m[1].split(',').map((k) => k.trim())).filter((k) => k && k !== '*');
@@ -218,7 +235,11 @@ function prepareBibliography(body, preamble, o, notes, log) {
       // consecutive references by the same authors share one name: "Jones et al., 1990, 1991"
       const groups = [];
       for (const r of refs) { const g = groups[groups.length - 1]; if (g && g.au === r.au && r.au !== '??') g.yrs.push(r.yr); else groups.push({ au: r.au, yrs: [r.yr] }); }
-      const yrs = (g) => g.yrs.join(ys);
+      // natbib: the same authors and year with letters print once, "2007a,b"
+      const yrs = (g) => g.yrs.reduce((acc, y, i) => {
+        const a = /^(.*\d)([a-z])$/.exec(y), b = i && /^(.*\d)([a-z])$/.exec(g.yrs[i - 1]);
+        return acc + (!i ? y : a && b && a[1] === b[1] ? ',' + a[2] : ys + y);
+      }, '');
       switch (c) {
         case 'citet': case 'cite': case 'textcite':
           out = groups.map((g, i) => `${g.au} ${open}${i === 0 ? PRE(pre) : ''}${yrs(g)}${i === groups.length - 1 ? POST(post) : ''}${close}`).join(sep + ' '); break;
@@ -583,6 +604,214 @@ async function touchUpDocx(file, log, layout) {
   await fsp.writeFile(file, writeZip(entries));
 }
 
+// ------------------------------------------------------------------ preamble as Pandoc should see it
+// Pandoc applies \renewcommand / \renewenvironment definitions from the preamble literally. Redefinitions of things it
+// already understands break the conversion: a \RenewDocumentEnvironment{tabular} that wraps every table in adjustbox
+// (Prism's "fit wide tables" helper) made Pandoc stop with "expecting \end{adjustbox}", and \renewcommand{\parencite}
+// that calls a \let-copy loses every citation. Word needs none of these tweaks, so they are removed from Pandoc's copy
+// of the preamble (the page layout is still read from the full preamble).
+const KNOWN_CMD = /^(\w*cite\w*|(sub)*section|chapter|part|(sub)?paragraph|footnote|footnotetext|caption|emph|textbf|textit|texttt|textsc|textsf|textrm|underline|ref|eqref|autoref|cref|Cref|pageref|nameref|href|url|includegraphics|item|maketitle|title|author|date|label|tableofcontents|appendix|thanks|bibliography|printbibliography)$/;
+function pandocPreamble(pre) {
+  const re = /\\(renewenvironment|RenewDocumentEnvironment|renewcommand|RenewDocumentCommand|DeclareRobustCommand|def|let)\b\*?\s*/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(pre))) {
+    let i = m.index + m[0].length, name;
+    if (pre[i] === '{') { const g = group(pre, i); if (!g) continue; name = g.body.trim(); i = g.end; }
+    else { const n = pre.slice(i).match(/^\\([a-zA-Z@]+)/); if (!n) continue; name = '\\' + n[1]; i += n[0].length; }
+    const isEnv = /environment$/i.test(m[1]);
+    if (!isEnv && !KNOWN_CMD.test(name.replace(/^\\/, ''))) continue;
+    // swallow the definition: \let\x\y / \let\x=\y, or every following [..] / {..} argument (and \def's #1#2 pattern)
+    if (m[1] === 'let') { const t = pre.slice(i).match(/^\s*=?\s*(\\[a-zA-Z@]+|.)/); if (t) i += t[0].length; }
+    else {
+      if (m[1] === 'def') { const p = pre.slice(i).match(/^[^{\n]*/); i += p[0].length; }
+      for (;;) {
+        const j = skipWs(pre, i);
+        const b = pre[j] === '{' ? group(pre, j) : pre[j] === '[' ? bracket(pre, j) : null;
+        if (!b) break;
+        i = b.end;
+      }
+    }
+    out += pre.slice(last, m.index); last = i; re.lastIndex = i;
+  }
+  return dropLayoutCommands(out + pre.slice(last));
+}
+
+// remove layout-only commands with all their arguments (at most `max` [..]/{..} groups). Pandoc stops with "unexpected"
+// on \titleformat{\chapter}[display] when its arguments continue on the next lines (seen in the body, before an appendix).
+// \setlength right after \begin{description} made Pandoc give up on the whole list; \markboth is a running head.
+const LAYOUT_CMDS = { titleformat: 7, titlespacing: 5, titlelabel: 1, titleclass: 3, setlength: 2, addtolength: 2, markboth: 2, markright: 1 };
+function dropLayoutCommands(s) {
+  const re = new RegExp(`\\\\(${Object.keys(LAYOUT_CMDS).join('|')})\\*?`, 'g');
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    let i = m.index + m[0].length;
+    for (let k = 0; k < LAYOUT_CMDS[m[1]]; k++) {
+      const j = skipWs(s, i);
+      const cs = k === 0 && s.slice(j).match(/^\\[a-zA-Z@]+/); // \setlength\itemsep{3pt}
+      if (cs) { i = j + cs[0].length; continue; }
+      const b = s[j] === '{' ? group(s, j) : s[j] === '[' ? bracket(s, j) : null;
+      if (!b) break;
+      i = b.end;
+    }
+    out += s.slice(last, m.index); last = i; re.lastIndex = i;
+  }
+  return out + s.slice(last);
+}
+
+// small things Pandoc drops or chokes on, each with its text kept:
+//  - \mbox / \fbox / \framebox / \makebox: Pandoc drops them outside maths, text and pictures included -> \textrm (works in maths too)
+//  - a titlepage environment (its title, authors and date were lost) -> just its content
+//  - \endnote (endnotes package) -> a Word footnote; \theendnotes is dropped
+//  - setspace / ragged2e / flushright environments (doublespacing, singlespace, FlushRight, ...) -> just their content
+//  - lists defined with enumitem's \newlist{cvlist}{description}{1} -> the base list (they vanished from Word)
+const PANDOC_TEXT = /^text(bf|it|sl|sc|tt|sf|rm|md|up|normal|superscript|subscript|color|width|height|backslash|ellipsis|emdash|endash|bar|less|greater|quoteleft|quoteright|quotedbl|degree|trademark|registered|copyright|bullet|periodcentered|underscore|dollar|section|paragraph|pm|mu|asciitilde|asciicircum|style|ipa|cyrillic|greek|arabic|hebrew|vietnamese|turkish|thai|tamil|hindi|bengali|devanagari|urdu|persian|english|french|german|spanish|italian|portuguese|russian|ul|st|overline|strikeout|uppercase|lowercase)$/;
+function smallFixes(body, preamble) {
+  body = body.replace(/\\(mbox|fbox|framebox|makebox)\s*(\[[^\]]*\]\s*){0,2}(?=\{)/g, '\\textrm')
+    .replace(/\\(begin|end)\{titlepage\}/g, '').replace(/\\endnote\b/g, '\\footnote').replace(/\\theendnotes\b/g, '')
+    // line spacing (setspace) and alignment (ragged2e, flushright) environments: Pandoc dropped them with their text
+    .replace(/\\begin\{spacing\}\s*\{[^{}]*\}/g, '')
+    .replace(/\\(begin|end)\{(singlespace\*?|singlespacing|onehalfspace|onehalfspacing|doublespace|doublespacing|spacing|FlushRight|FlushLeft|Center|justify|flushright|flushleft|raggedleft|raggedright)\}/g, '');
+  // font commands Pandoc does not know drop their words: \DeclareTextFontCommand{\textcalig}{\calligra} (a thesis wrote
+  // "Certificate", "Declaration" with it) and any other \textxyz{..} -> \textrm{..}
+  const fontCmds = [...preamble.matchAll(/\\DeclareTextFontCommand\s*\{?\\([a-zA-Z]+)\}?/g)].map((m) => m[1]);
+  body = body.replace(/\\([a-zA-Z]+)(?=\s*\{)/g, (x, name) => (fontCmds.includes(name) || (/^text[a-z]+$/.test(name) && !/cite|ref/.test(name) && !PANDOC_TEXT.test(name)) ? '\\textrm' : x));
+  for (const m of preamble.matchAll(/\\newlist\s*\{([^}]+)\}\s*\{(itemize|enumerate|description)\}/g)) {
+    const esc = m[1].trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    body = body.replace(new RegExp(`\\\\(begin|end)\\{${esc}\\}`, 'g'), `\\$1{${m[2]}}`);
+  }
+  // list options: Pandoc reads the short enumerate style [(a)] / [i.], ignores most enumitem keys, and gives up on the whole
+  // list for a label with braces ([label={[J\arabic*]}]); a size switch right after \begin{description} also loses the list.
+  // So: label=(\alph*) -> [(a)], every other option dropped, \small etc. at the start of a list removed.
+  const re = /\\begin\{(itemize|enumerate|description)\}/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(body))) {
+    let i = m.index + m[0].length, opt = '';
+    const j = skipWs(body, i);
+    if (body[j] === '[') {
+      const b = bracket(body, j);
+      if (b) {
+        i = b.end;
+        const lab = m[1] === 'enumerate' && (b.body.match(/(?:^|,)\s*label\s*=\s*(\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|[^,]*)/) || [])[1];
+        if (lab) {
+          const short = lab.replace(/^\{([\s\S]*)\}$/, '$1').trim().replace(/\\arabic\*/g, '1').replace(/\\alph\*/g, 'a')
+            .replace(/\\Alph\*/g, 'A').replace(/\\roman\*/g, 'i').replace(/\\Roman\*/g, 'I').replace(/[{}]/g, '');
+          if (/^[(\[]?[1aAiI][.)\]]?$/.test(short)) opt = `[${short}]`;
+        } else if (m[1] === 'enumerate' && /^\s*[(\[]?[1aAiI][.)\]]?\s*$/.test(b.body)) opt = `[${b.body.trim()}]`; // already short
+      }
+    }
+    const sz = body.slice(i).match(/^(\s*\\(tiny|scriptsize|footnotesize|small|normalsize|large|Large|LARGE|huge|Huge|itshape|bfseries|rmfamily|sffamily|ttfamily)\b)+/);
+    if (sz) i += sz[0].length;
+    out += body.slice(last, m.index) + m[0] + opt; last = i; re.lastIndex = i;
+  }
+  return out + body.slice(last);
+}
+
+// ------------------------------------------------------------------ framed boxes (tcolorbox, mdframed, framed)
+// Pandoc does not know these boxes: their text was dropped from Word (or, for some, the whole export stopped). Each box
+// becomes its title as a bold line followed by its content. Boxes defined in the preamble with \newtcolorbox / \newmdenv
+// are found by name; their title= option (with #1.. filled in from the arguments) is used.
+const BOX_ENVS = ['tcolorbox', 'mdframed', 'framed', 'shaded', 'snugshade', 'leftbar', 'oframed'];
+function boxTitle(opts) {
+  const m = (opts || '').match(/(?:^|,)\s*title\s*=\s*/);
+  if (!m) return '';
+  const i = m.index + m[0].length;
+  const g = opts[i] === '{' ? group(opts, i) : null;
+  const t = g ? g.body : opts.slice(i).split(',')[0];
+  return t.replace(/\\ding\s*\{\d+\}|\\fa[A-Z][a-zA-Z]*(\{\})?/g, '').replace(/\\\s/g, ' ').replace(/~/g, ' ').trim();
+}
+function convertBoxes(body, preamble) {
+  const defs = new Map(); // name -> { n, optFirst, opts }
+  for (const m of preamble.matchAll(/\\(?:new|renew)tcolorbox\s*(\[[^\]]*\])?\s*\{([^}]+)\}\s*(?:\[(\d)\])?\s*(\[[^\]]*\])?\s*(?=\{)/g)) {
+    const g = group(preamble, m.index + m[0].length);
+    defs.set(m[2].trim(), { n: Number(m[3] || 0), optFirst: !!m[4], opts: g ? g.body : '' });
+  }
+  for (const m of preamble.matchAll(/\\newmdenv\s*(\[[^\]]*\])?\s*\{([^}]+)\}/g)) defs.set(m[2].trim(), { n: 0, optFirst: false, opts: (m[1] || '').slice(1, -1), md: true });
+  const names = [...BOX_ENVS, ...defs.keys()].filter((n, k, a) => a.indexOf(n) === k);
+  let count = 0;
+  const conv = (s) => {
+    let out = '', i = 0, env;
+    while ((env = findEnv(s, names.map((n) => n.replace(/\*/g, '\\*')), i))) {
+      const def = defs.get(env.name), inner = env.inner;
+      let j = 0, opts = def ? def.opts : '';
+      const args = [];
+      const take = (kind) => { const k = skipWs(inner, j); const b = kind === '[' ? (inner[k] === '[' ? bracket(inner, k) : null) : group(inner, k); if (b) { j = b.end; return b.body; } return null; };
+      if (!def || def.md) { const o = take('['); if (o != null) opts += ',' + o; }
+      else for (let a = 1; a <= def.n; a++) args.push((a === 1 && def.optFirst ? take('[') : take('{')) || '');
+      if (env.name === 'framed' || env.name === 'leftbar') opts = '';
+      const title = boxTitle(opts).replace(/#(\d)/g, (x, d) => args[d - 1] || '');
+      out += s.slice(i, env.start) + '\n\n' + (title ? `\\textbf{${title}}\n\n` : '') + conv(inner.slice(j)).trim() + '\n\n';
+      i = env.end; count++;
+    }
+    return out + s.slice(i);
+  };
+  return { body: conv(body), count };
+}
+
+// ------------------------------------------------------------------ Beamer slides -> an ordinary document
+// Pandoc does not know Beamer's frame, block and columns environments. With latex+raw_tex it keeps them as raw LaTeX,
+// which Word drops, so a presentation came out as nothing but its \section headings. Here every frame becomes an
+// unnumbered heading (its title) followed by its content, blocks become a bold title line, theorem-like environments
+// a bold "Theorem (name)." lead-in, and overlays (\pause, <2->, \only, \uncover) are removed. The title frame and a
+// frame holding only \tableofcontents are left out (Word shows the title from \title / \author / \date).
+const BEAMER_THM = { theorem: 'Theorem', corollary: 'Corollary', definition: 'Definition', definitions: 'Definitions', fact: 'Fact',
+  lemma: 'Lemma', example: 'Example', examples: 'Examples' };
+function beamerToArticle(body, preamble) {
+  // overlay specifications: \item<2->, \only<1>{..}, \begin{itemize}[<+->]
+  body = body
+    .replace(/\\(item|only|uncover|visible|invisible|onslide|alt|alert|structure|textbf|textit|emph|textsl|color|textcolor|includegraphics|action|label|note)\s*<[^<>{}$\n]*>/g, '\\$1')
+    .replace(/(\\begin\{(?:itemize|enumerate|description)\})\s*\[<[^\]]*>\]/g, '$1')
+    .replace(/\\pause\b(\[\d+\])?/g, '').replace(/\\(only|uncover|visible|invisible|onslide)\b\*?(?=\s*\{)/g, '')
+    .replace(/\\onslide\b\*?/g, '').replace(/\\structure\b/g, '\\textbf');
+  body = takeCommand(body, 'note').text;
+  body = body.replace(/\\(begin|end)\{columns\}(\[[^\]]*\])?/g, '').replace(/\\end\{column\}/g, '')
+    .replace(/\\begin\{column\}(\[[^\]]*\])?\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g, '');
+  // a heading level below the document's own sections
+  const level = /\\subsection\b/.test(body) ? 'subsubsection' : /\\section\b/.test(body) ? 'subsection' : 'section';
+  const optArgs = (s, i) => { // skip <..> and [..] arguments; returns the index after them
+    for (;;) {
+      const j = skipWs(s, i);
+      if (s[j] === '<') { const k = s.indexOf('>', j); if (k < 0) return i; i = k + 1; continue; }
+      if (s[j] === '[') { const b = bracket(s, j); if (!b) return i; i = b.end; continue; }
+      return i;
+    }
+  };
+  const replaceEnvs = (s, names, fn) => {
+    let out = '', i = 0, env;
+    while ((env = findEnv(s, names, i))) { out += s.slice(i, env.start) + fn(env); i = env.end; }
+    return out + s.slice(i);
+  };
+  // blocks and theorem-like environments (beamer predefines these; Pandoc only knows them after a \newtheorem)
+  const own = new Set([...preamble.matchAll(/\\newtheorem\*?\s*\{([^}]+)\}/g)].map((m) => m[1].trim()));
+  const thm = Object.keys(BEAMER_THM).filter((n) => !own.has(n));
+  const blocks = (s) => replaceEnvs(s, ['block', 'alertblock', 'exampleblock', ...thm], (env) => {
+    let i = optArgs(env.inner, 0), title = '';
+    if (BEAMER_THM[env.name]) {
+      const b = bracket(env.inner, skipWs(env.inner, 0));
+      if (b) { title = ` (${b.body})`; i = optArgs(env.inner, b.end); }
+      return `\n\n\\textbf{${BEAMER_THM[env.name]}${title}.} ${blocks(env.inner.slice(i)).trim()}\n\n`;
+    }
+    const g = group(env.inner, skipWs(env.inner, i));
+    if (g) { title = g.body.trim(); i = g.end; }
+    return '\n\n' + (title ? `\\textbf{${title}}\n\n` : '') + blocks(env.inner.slice(i)).trim() + '\n\n';
+  });
+  // frames
+  return replaceEnvs(body, ['frame'], (env) => {
+    const s = env.inner;
+    let i = optArgs(s, 0), title = '', sub = '';
+    let g = group(s, skipWs(s, i));
+    if (g) { title = g.body.trim(); i = g.end; g = group(s, skipWs(s, i)); if (g) { sub = g.body.trim(); i = g.end; } }
+    let content = s.slice(i);
+    if (/\\titlepage\b|\\maketitle\b/.test(content)) return '\n';
+    const ft = takeCommand(content.replace(/\\(frametitle|framesubtitle)\s*<[^<>]*>/g, '\\$1'), 'frametitle');
+    const fs2 = takeCommand(ft.text, 'framesubtitle');
+    content = fs2.text.replace(/\\tableofcontents\b(\[[^\]]*\])?/g, '');
+    if (!title && ft.found.length) title = ft.found[0].trim();
+    if (!sub && fs2.found.length) sub = fs2.found[0].trim();
+    if (!content.replace(/\\[vh]space\*?\s*\{[^}]*\}|\\(centering|bigskip|medskip|smallskip)\b|\s/g, '')) return '\n';
+    return '\n\n' + (title ? `\\${level}*{${title}}\n\n` : '') + (sub ? `\\textit{${sub}}\n\n` : '') + blocks(content).trim() + '\n\n';
+  });
+}
+
 async function buildDocx(o) {
   // o: { root, mainAbs, pandoc, engine, run, which, refDoc, outName }
   const dir = path.dirname(o.mainAbs);
@@ -614,6 +843,9 @@ async function buildDocx(o) {
   let body = bd >= 0 ? src.slice(bd) : src;
   const cls = (preamble.match(/\\documentclass\s*(\[[^\]]*\])?\s*\{([^}]+)\}/) || []);
   const classOpts = (cls[1] || '').slice(1, -1).split(',').map((x) => x.trim()).filter((x) => /^\d+pt$/.test(x));
+  if ((cls[2] || '').trim() === 'beamer') { body = beamerToArticle(body, preamble); log.push('beamer: slides turned into headings and paragraphs'); }
+  body = smallFixes(dropLayoutCommands(body), preamble);
+  { const b = convertBoxes(body, preamble); body = b.body; if (b.count) log.push(`${b.count} framed box(es) turned into a bold title and text`); }
   const tools = { pdftoppm: await o.which('pdftoppm'), gs: (await o.which('mgs')) || (await o.which('gswin64c')) };
 
   // 2. graphics: resolve file names, convert PDF/EPS to PNG
@@ -668,8 +900,11 @@ async function buildDocx(o) {
   const engine = fontspec ? (o.engine === 'lualatex' ? 'lualatex' : 'xelatex') : (['pdflatex', 'xelatex', 'lualatex'].includes(o.engine) ? o.engine : 'pdflatex');
   const userPre = preamble.replace(/\\documentclass\s*(\[[^\]]*\])?\s*\{[^}]*\}/, '')
     .replace(/\\usepackage\s*(\[[^\]]*\])?\s*\{(endfloat|lineno|fancyhdr|titling)\}/g, '').replace(/\\(linenumbers|includeonly\{[^}]*\})/g, '');
-  const minimalPre = userPre.split(/\r?\n/).filter((l) => /\\(usepackage|RequirePackage)\b.*\{[^}]*(tikz|pgfplots|xcolor|color|amsmath|amssymb|booktabs|multirow|siunitx|threeparttable|array|graphicx|circuitikz|forest|dcolumn|makecell|tabularx|longtable)/.test(l)
-    || /\\(usetikzlibrary|usepgfplotslibrary|pgfplotsset|tikzset|definecolor|colorlet|newcolumntype|sisetup)\b/.test(l)).join('\n');
+  // packages first, then settings that need them: a beamer deck may \definecolor before \usepackage{xcolor} (beamer loads it)
+  const minimalLines = userPre.split(/\r?\n/);
+  const minimalPkgs = minimalLines.filter((l) => /\\(usepackage|RequirePackage)\b.*\{[^}]*(tikz|pgfplots|xcolor|color|amsmath|amssymb|booktabs|multirow|siunitx|threeparttable|array|graphicx|circuitikz|forest|dcolumn|makecell|tabularx|longtable)/.test(l));
+  const minimalPre = [...(minimalPkgs.some((l) => /\bx?color\b/.test(l)) ? [] : ['\\usepackage{xcolor}']), ...minimalPkgs,
+    ...minimalLines.filter((l) => /\\(usetikzlibrary|usepgfplotslibrary|pgfplotsset|tikzset|definecolor|colorlet|newcolumntype|sisetup)\b/.test(l))].join('\n');
   async function render(snippet, kind) {
     const key = hash(engine + '|' + classOpts.join() + '|' + userPre + '|' + snippet);
     const base = path.join(cacheAbs, kind + '-' + key);
@@ -709,10 +944,21 @@ async function buildDocx(o) {
     if (n) log.push(`${n} drawing(s) rendered as images`);
   }
   // 3b. tables: simplify what Pandoc can't read; if it still can't, render the table as an image
+  // >{\raggedright\arraybackslash} / <{..} in a column spec: Pandoc pastes that code into every cell, which drops
+  // \multicolumn rows (e.g. an italic "Regions" heading row) and leaves raw \arraybackslash everywhere. Word needs none of it.
+  body = body.replace(/(\\begin\{(?:tabular\*|tabularx|tabulary)\}\s*\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}\s*(?=\{)|\\begin\{(?:tabular|longtable)\}\s*(?:\[[^\]]*\]\s*)?(?=\{))/g, '$1\u0002')
+    .split('\u0002').map((part, k) => {
+      if (k === 0) return part;
+      const g = group(part, 0);
+      if (!g || !/[<>]\{/.test(g.body)) return part;
+      let spec = g.body, prev;
+      do { prev = spec; spec = spec.replace(/[<>]\{[^{}]*(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}[^{}]*)*\}/g, ''); } while (spec !== prev);
+      return '{' + spec + '}' + part.slice(g.end);
+    }).join('');
   const tableImages = new Set();
   {
     const pandocReads = async (tex) => {
-      const r = await o.run(o.pandoc, ['-f', 'latex+raw_tex', '-t', 'json'], { cwd: dir, input: preamble + '\\begin{document}\n' + tex + '\n\\end{document}\n', timeout: 60000 });
+      const r = await o.run(o.pandoc, ['-f', 'latex+raw_tex', '-t', 'json'], { cwd: dir, input: pandocPreamble(preamble) + '\\begin{document}\n' + tex + '\n\\end{document}\n', timeout: 60000 });
       if (r.code !== 0) return false;
       // readable = Pandoc produced a real table and kept no raw tabular code
       return /"t":"Table"/.test(r.stdout) && !/\\\\begin\{(tabular|tabularx|longtable)/.test(r.stdout);
@@ -775,9 +1021,21 @@ async function buildDocx(o) {
     .replace(/\\renewcommand\s*\{?\\the(table|figure|equation)\}?\s*\{([^{}\\]*)\\arabic\{\1\}\}/g, '\\begin{studiothe}$1=$2\\end{studiothe}');
 
   // 4. Pandoc: LaTeX -> JSON AST
-  const prepared = preamble + body;
+  // \today as LaTeX prints it ("December 18, 2026"; babel british "18th December 2026", australian/newzealand "18 December 2026"); Pandoc drops it
+  const now = new Date(), month = now.toLocaleString('en-US', { month: 'long' });
+  const bab = (/\\usepackage\s*\[([^\]]*)\]\s*\{babel\}/.exec(preamble) || [])[1] || '';
+  const d = now.getDate(), th = d % 10 === 1 && d !== 11 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th';
+  const today = /\b(british|UKenglish)\b/.test(bab) ? `${d}${th} ${month} ${now.getFullYear()}`   // babel british: "18th December 2026"
+    : /\b(australian|newzealand)\b/.test(bab) ? `${d} ${month} ${now.getFullYear()}` : `${month} ${d}, ${now.getFullYear()}`;
+  const prepared = (pandocPreamble(preamble) + body).replace(/\\today(?![a-zA-Z])(\{\})?[ \t]*/g, today);   // like TeX, the spaces after \today are swallowed
+  if (process.env.FOLIO_DOCX_DEBUG) await fsp.writeFile(path.join(cacheAbs, 'prepared.tex'), prepared, 'utf8');
   const r1 = await o.run(o.pandoc, ['-f', 'latex+raw_tex', '-t', 'json', '--resource-path=.'], { cwd: dir, input: prepared, timeout: 180000 });
-  if (r1.code !== 0) return { ok: false, notes, log: log.join('\n') + '\n' + r1.out, error: r1.out.trim().split(/\r?\n/).slice(-3).join(' ') };
+  if (r1.code !== 0) {
+    const env = (r1.out.match(/expecting \\end\{([^}]+)\}/) || [])[1];
+    const plain = env ? `Pandoc could not read the document: a \\begin{${env}} has no matching \\end{${env}} (or the file ends too early). Check that the PDF compiles without errors.`
+      : r1.out.trim().split(/\r?\n/).slice(-3).join(' ');
+    return { ok: false, notes, log: log.join('\n') + '\n' + r1.out, error: plain };
+  }
   const doc = JSON.parse(r1.stdout);
   styleBibliography(doc.blocks);
   const tableNotes = wrapMarked(doc.blocks, 'studiotnote', 'Table Note');
@@ -788,11 +1046,18 @@ async function buildDocx(o) {
   const numberSections = !/\\setcounter\{secnumdepth\}\{\s*(-|0\s*\})/.test(preamble) && /\\(chapter|section)\s*(\[[^\]]*\])?\s*\{/.test(body);
   const hasChapters = /\\chapter\s*(\[[^\]]*\])?\s*\{/.test(body);
   const eqWithin = (preamble.match(/\\numberwithin\{equation\}\{(section|chapter)\}/) || [])[1];
+  // report/book (anything with \chapter) number figures, tables and equations within the chapter: Figure 2.1, Table 5.3, (3.4);
+  // \counterwithout{figure}{chapter} switches that off
+  const byChapter = (c) => hasChapters && !new RegExp(`\\\\counterwithout\\*?\\s*\\{${c}\\}`).test(preamble);
+  const chapPrefix = (c) => (byChapter(c) && sec[0] ? (appendix ? String.fromCharCode(64 + sec[0]) : sec[0]) + '.' : '');
+  const figNo = () => pre.figure ? pre.figure + fig : chapPrefix('figure') + fig;
+  const tabNo = () => pre.table ? pre.table + tab : chapPrefix('table') + tab;
   const labels = new Map(); // label -> { num, kind }
   const S = (t) => ({ t: 'Str', c: t }), SP = { t: 'Space' };
   const strs = (text) => text.split(' ').flatMap((w, k) => (k ? [SP, S(w)] : [S(w)])).filter((x) => x.t !== 'Str' || x.c);
   const sec = [0, 0, 0, 0, 0, 0];
   let appendix = false, fig = 0, tab = 0, eq = 0, sub = 0, rawDropped = 0;
+  const droppedRaw = []; // the LaTeX Word cannot show (reported when it holds real text)
   const pre = { table: '', figure: '', equation: '' }; // number prefixes set by \renewcommand{\thetable}{A\arabic{table}}
   const marker = (text) => {
     let m = text.match(/studioset\}(table|figure|equation)=(\d+)/);
@@ -806,7 +1071,7 @@ async function buildDocx(o) {
     const parts = sec.slice(0, level).map((n, k) => (k === 0 && appendix ? String.fromCharCode(64 + n) : String(n)));
     return parts.join('.');
   };
-  const eqLabel = () => pre.equation + (eqWithin && sec[0] ? (appendix ? String.fromCharCode(64 + sec[0]) : sec[0]) + '.' + eq : String(eq));
+  const eqLabel = () => pre.equation + ((eqWithin || byChapter('equation')) && sec[0] && !pre.equation ? (appendix ? String.fromCharCode(64 + sec[0]) : sec[0]) + '.' + eq : String(eq));
   const NUMBERED = /^(equation|align|gather|multline|flalign|alignat|eqnarray)$/;
   function splitRows(s) {
     const rows = []; let d = 0, e = 0, st = 0;
@@ -851,6 +1116,7 @@ async function buildDocx(o) {
     if (first && (first.t === 'Plain' || first.t === 'Para')) first.c.unshift(...strs(label.startsWith('(') ? label : label + ':'), SP);
     return true;
   };
+  let lastNumbered = null; // the last numbered heading, figure or table (what a stray \label refers to)
   function pass1(node, inFigure) {
     if (Array.isArray(node)) { for (const x of node) pass1(x, inFigure); return; }
     if (!node || typeof node !== 'object') return;
@@ -860,9 +1126,10 @@ async function buildDocx(o) {
         if (attr[1].includes('unnumbered') || !numberSections) break;
         const lv = hasChapters ? level : level; // \chapter is level 1 when present, else \section is
         sec[lv - 1]++; for (let k = lv; k < sec.length; k++) sec[k] = 0;
-        if (lv === 1) { if (eqWithin) eq = 0; }
+        if (lv === 1) { if (eqWithin || byChapter('equation')) eq = 0; if (byChapter('figure')) fig = 0; if (byChapter('table')) tab = 0; }
         const n = secNum(lv);
-        if (attr[0]) labels.set(attr[0], { num: n, kind: lv === 1 && hasChapters ? 'chapter' : appendix && lv === 1 ? 'appendix' : 'section' });
+        lastNumbered = { num: n, kind: lv === 1 && hasChapters ? 'chapter' : appendix && lv === 1 ? 'appendix' : 'section' };
+        if (attr[0]) labels.set(attr[0], lastNumbered);
         if (lv <= 4) inl.unshift(S(n), { t: 'Str', c: '\u2003' });
         break;
       }
@@ -871,20 +1138,20 @@ async function buildDocx(o) {
         else node.c[1] = node.c[1].replace(/\\label\{[^}]*\}/g, '');
         return;
       case 'RawBlock':
-        if (!marker(node.c[1]) && (node.c[0] === 'latex' || node.c[0] === 'tex')) rawDropped++;
+        if (!marker(node.c[1]) && (node.c[0] === 'latex' || node.c[0] === 'tex')) { rawDropped++; droppedRaw.push(node.c[1]); }
         return;
       case 'Figure': {
         const [attr, caption, blocks] = node.c;
         const isTableImg = JSON.stringify(blocks).match(/"([^"]*\/tbl-[0-9a-f]+\.png)"/);
-        if (inFigure) { sub++; const l = String.fromCharCode(96 + sub); if (attr[0]) labels.set(attr[0], { num: pre.figure + fig + l, kind: 'figure' }); prefixCaption(caption, `(${l})`); pass1(blocks, true); return; }
+        if (inFigure) { sub++; const l = String.fromCharCode(96 + sub); if (attr[0]) labels.set(attr[0], { num: figNo() + l, kind: 'figure' }); prefixCaption(caption, `(${l})`); pass1(blocks, true); return; }
         const hasCap = caption && caption[1] && caption[1].length;
         if (isTableImg && tableImages.has(isTableImg[1])) {
-          if (hasCap) { tab++; prefixCaption(caption, `Table ${pre.table}${tab}`); }
-          if (attr[0]) labels.set(attr[0], { num: pre.table + tab, kind: 'table' });
+          if (hasCap) { tab++; prefixCaption(caption, `Table ${tabNo()}`); }
+          if (attr[0]) labels.set(attr[0], { num: tabNo(), kind: 'table' });
           node.tableImage = true;
         } else {
-          if (hasCap) { fig++; prefixCaption(caption, `Figure ${pre.figure}${fig}`); }
-          if (attr[0]) labels.set(attr[0], { num: pre.figure + fig, kind: 'figure' });
+          if (hasCap) { fig++; prefixCaption(caption, `Figure ${figNo()}`); lastNumbered = { num: figNo(), kind: 'figure' }; }
+          if (attr[0]) labels.set(attr[0], { num: figNo(), kind: 'figure' });
         }
         sub = 0; pass1(blocks, true);
         if (caption) pass1(caption[1], true);
@@ -892,11 +1159,16 @@ async function buildDocx(o) {
       }
       case 'Table': {
         const [attr, caption] = node.c;
-        if (caption && caption[1] && caption[1].length) { tab++; prefixCaption(caption, `Table ${pre.table}${tab}`); }
-        if (attr[0]) labels.set(attr[0], { num: pre.table + tab, kind: 'table' });
+        if (caption && caption[1] && caption[1].length) { tab++; prefixCaption(caption, `Table ${tabNo()}`); lastNumbered = { num: tabNo(), kind: 'table' }; }
+        if (attr[0]) labels.set(attr[0], { num: tabNo(), kind: 'table' });
         break;
       }
-      case 'RawInline': marker(node.c[1]); return;
+      case 'RawInline': {
+        // a second \label after a heading (\section{..}\label{a}\label{b}) stays as raw code: like LaTeX, it names the last numbered item
+        const lb = node.c[1].trim().match(/^\\label\{([^}]+)\}$/);
+        if (lb && lastNumbered && !labels.has(lb[1])) labels.set(lb[1], lastNumbered);
+        marker(node.c[1]); return;
+      }
     }
     if ('c' in node) pass1(node.c, inFigure);
   }
@@ -983,7 +1255,7 @@ async function buildDocx(o) {
         if (x && x.t === 'RawInline' && (x.c[0] === 'latex' || x.c[0] === 'tex')) {
           const m = x.c[1].trim().match(REF);
           if (m) node[k] = S(refText(m[1], m[2]));
-          else if (!/^\\(label|nonumber|notag|centering|noindent|vspace|hspace|newpage|clearpage|smallskip|medskip|bigskip|small|footnotesize|normalsize|large|Large)\b/.test(x.c[1].trim())) rawDropped++;
+          else if (!/^\\(label|nonumber|notag|centering|noindent|vspace|hspace|newpage|clearpage|smallskip|medskip|bigskip|small|footnotesize|normalsize|large|Large)\b/.test(x.c[1].trim())) { rawDropped++; droppedRaw.push(x.c[1]); }
         } else if (x && x.t === 'Link' && x.c[0][2].some((kv) => kv[0] === 'reference-type')) {
           const kv = Object.fromEntries(x.c[0][2]);
           node[k] = S(refText(kv['reference-type'], kv.reference || ''));
@@ -1008,6 +1280,24 @@ async function buildDocx(o) {
     } else if (node && typeof node === 'object') for (const v of Object.values(node)) if (typeof v === 'object') clean(v);
   })(doc.blocks);
   if (unresolved) notes.push(`${unresolved} cross-reference(s) point to labels that don't exist (shown as ??).`);
+  if (process.env.FOLIO_DOCX_DEBUG && droppedRaw.length) fs.writeFileSync(path.join(cacheAbs, 'dropped-raw.txt'), droppedRaw.join('\n----\n'), 'utf8');
+  {
+    // tell the user when what was left out holds real text (not only spacing, fonts, colours or icons)
+    const words = (raw) => raw.replace(/\\(text)?colou?r\s*(\[[^\]]*\])?\s*\{[^{}]*\}/g, ' ').replace(/\\[a-zA-Z@]+\*?/g, ' ')
+      .replace(/\[[^\]]*\]/g, ' ').replace(/[^A-Za-z\u00C0-\u024F]+/g, ' ').split(' ').filter((w) => w.length >= 3);
+    const TEXTY = /^\\(multicolumn|multirow|makecell|shortstack|parbox|framebox|fbox|colorbox|fcolorbox|tcbox|marginpar|todo|text[a-z]+)\b/;
+    const lost = new Map();
+    for (const raw of droppedRaw) {
+      const t = raw.trim(), env = t.match(/^\\begin\{([^}]+)\}/);
+      const n = words(t).length;
+      if (env ? n >= 4 : (TEXTY.test(t) && n >= 1) || n >= 8) {
+        const name = env ? `\\begin{${env[1]}}` : (t.match(/^\\[a-zA-Z@]+\*?/) || [t.slice(0, 30)])[0];
+        lost.set(name, (lost.get(name) || 0) + 1);
+      }
+    }
+    if (lost.size) notes.push('Some parts could not be converted and are missing from the Word file: ' +
+      [...lost].map(([k, v]) => k + (v > 1 ? ` (${v}x)` : '')).join(', ') + '. Check these places in Word.');
+  }
   if (rawDropped) log.push(`${rawDropped} LaTeX command(s)/block(s) without a Word equivalent were left out.`);
 
   // 6. Pandoc: JSON -> docx (citations, styles)
@@ -1021,7 +1311,47 @@ async function buildDocx(o) {
   // The user's choice (Compile menu → Word citations) overrides what the bibliography style implies.
   const cslChoice = o.citeStyle === 'numbered' ? 'ieee.csl' : o.citeStyle === 'authoryear' ? (csl === 'apa.csl' ? 'apa.csl' : null) : csl;
   if (cslChoice && fs.existsSync(path.join(ASSETS, 'csl', cslChoice))) args.push('--csl=' + path.join(ASSETS, 'csl', cslChoice));
-  const r2 = await o.run(o.pandoc, args, { cwd: dir, input: JSON.stringify(doc), timeout: 180000 });
+  let r2 = await o.run(o.pandoc, args, { cwd: dir, input: JSON.stringify(doc), timeout: 180000 });
+  // A .bib entry Pandoc cannot read (e.g. "@Misc{," without a key, which Biber/BibTeX just skip) made the whole Word export
+  // fail. Use a copy of that .bib without the broken entry (in the cache folder; the user's file is untouched) and retry.
+  {
+    const metaText = (m) => !m ? [] : m.t === 'MetaList' ? m.c.flatMap(metaText)
+      : m.t === 'MetaInlines' || m.t === 'MetaString' ? [m.t === 'MetaString' ? m.c : m.c.map((x) => (x.t === 'Str' ? x.c : x.t === 'Space' ? ' ' : '')).join('')] : [];
+    let bibs = metaText(doc.meta && doc.meta.bibliography);
+    const copies = new Map(); // original bib (as written) -> its text, with skipped entries removed
+    for (let tries = 0; r2.code !== 0 && tries < 25; tries++) {
+      const m = r2.out.match(/Error reading bibliography file '([^']+)':\s*\(line (\d+), column \d+\)/);
+      if (!m || !bibs.length) break;
+      const bad = m[1], line = Number(m[2]);
+      const orig = bibs.find((b) => b === bad || path.basename(b) === path.basename(bad)) ||
+        [...copies.keys()].find((b) => path.basename(bad).startsWith('bib-') && bad.endsWith(path.basename(b)));
+      if (!orig) break;
+      let text = copies.has(orig) ? copies.get(orig) : await fsp.readFile(path.resolve(dir, orig), 'utf8').catch(() => null);
+      if (text == null) break;
+      const lines = text.split('\n');
+      let a = Math.min(line - 1, lines.length - 1);
+      while (a > 0 && !/^\s*@/.test(lines[a])) a--;
+      let b = Math.min(line, lines.length);
+      while (b < lines.length && !/^\s*@/.test(lines[b])) b++;
+      const entry = lines.splice(a, b - a).join('\n');
+      text = lines.join('\n'); copies.set(orig, text);
+      const title = (entry.match(/\btitle\s*=\s*[{"]+([^}"\n]+)/i) || [])[1];
+      const head = (entry.match(/^\s*(@\w+\s*\{[^,\n]*)/) || ['', entry.slice(0, 40)])[1].trim();
+      notes.push(`A reference entry Word's converter cannot read was skipped in ${path.basename(orig)}: ${head}${title ? ` (title "${title.trim()}")` : ''}` +
+        `${/^@\w+\s*\{\s*$/.test(head) ? ', which has no citation key' : ''}. Fix it in the .bib file to include it.`);
+      const files = [];
+      for (const bib of bibs) {
+        if (!copies.has(bib)) { files.push(bib); continue; }
+        const rel = path.join(CACHE, 'bib-' + path.basename(bib)).replace(/\\/g, '/');
+        await fsp.writeFile(path.join(dir, rel), copies.get(bib), 'utf8');
+        files.push(rel);
+      }
+      const retry = args.filter((x) => !x.startsWith('--bibliography='));
+      retry.splice(retry.indexOf('--citeproc') + 1, 0, ...files.map((f) => '--bibliography=' + f));
+      r2 = await o.run(o.pandoc, retry, { cwd: dir, input: JSON.stringify(doc), timeout: 180000 });
+      if (r2.code === 0) { args.length = 0; args.push(...retry); }
+    }
+  }
   if (r2.code === 0) {
     // the PDF's page layout, unless the project brings its own reference.docx (then its styles decide)
     const ownRef = o.refDoc && path.resolve(o.refDoc).toLowerCase() !== path.join(ASSETS, 'reference.docx').toLowerCase();

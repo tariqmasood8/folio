@@ -29,7 +29,7 @@
 \newcommand{\notebox}[2][boxbg]{\par\noindent\colorbox{#1}{\parbox{\dimexpr\linewidth-2\fboxsep}{\raggedright\vspace{2pt}#2\vspace{2pt}}}\par\vspace{2pt}}
 \newcommand{\tip}[1]{\notebox[tipbg]{\textbf{Tip.} #1}}
 \newcommand{\warn}[1]{\notebox[warnbg]{\textbf{Careful.} #1}}
-\newcommand{\version}{1.2.1}
+\newcommand{\version}{1.2.2}
 \newcommand{\shot}[2]{\begin{center}\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{gray!45}{white}{\includegraphics[width=\dimexpr#1\linewidth-0.8pt\relax]{figures/#2}}\end{center}}
 \captionsetup{font=small,labelfont=bf,skip=4pt}
 
@@ -177,7 +177,7 @@ Blank project / Article & An empty LaTeX file, or one with example sections.\\
 Research paper & Title page, abstract, JEL codes and a bibliography file (\texttt{references.bib}).\\
 Presentation (Beamer) & Slides.\\
 Elsevier journal article & The \texttt{elsarticle} class.\\
-Economics working paper & AER-style manuscript: title page, abstract, JEL codes, 1.5 spacing, tables at the end.\\
+Economics working paper & AER-style manuscript: title page, abstract, JEL codes, 1.5 spacing, and folders \texttt{figures} and \texttt{tables} for your Stata/R output.\\
 Thesis / dissertation & A multi-chapter structure.\\
 Response to referees & A point-by-point reply, with each referee comment set in a box.\\
 Cover letter to the editor & A letter template.\\
@@ -299,7 +299,7 @@ Click the $\vee$ beside \ui{Compile} to open its menu (Figure~\ref{fig:menus}, l
   \item[Compile all documents] Compiles every complete document in the project, one after the other
         (\key{Ctrl+Shift+Enter}); see Section~\ref{sec:pdftabs}.
   \item[Output] \emph{PDF}, \emph{Word (.docx)}, \emph{PDF + Word}, and for Markdown/Quarto/R Markdown also \emph{HTML}
-        (Sections~\ref{sec:docs} and~\ref{sec:word}).
+        (Sections~\ref{sec:docs} and~\ref{sec:word}). Each project remembers its own choice; a new project starts with your last one.
   \item[PDF compiler] pdfLaTeX (default), XeLaTeX or LuaLaTeX. You can also fix the choice inside the file with a magic
         comment on the first lines: \cmd{\% !TEX program = xelatex}.
   \item[Compile on save] Compiles every time you press \key{Ctrl+S}.
@@ -554,13 +554,14 @@ your own Quarto and R, and R code chunks run in your own R installation. Output 
 \section{Word (.docx) output}\label{sec:word}
 Journals and co-authors often want Word. Open the Compile menu, choose \ui{Word (.docx)} or \ui{PDF + Word}, and compile.
 The Word file is saved next to your main file (for example \texttt{paper.docx}), and a bar above the PDF lets you open it
-in Word or show its folder.
+in Word or show its folder. With several PDF tabs, the bar shows the Word file of the document you are looking at.
 
 \subsection{What you get}
 An \emph{editable} Word document, not a picture of the PDF:
 \begin{itemize}
   \item real headings, lists, tables, images and \textbf{Word equations};
-  \item section, equation, figure and table numbers like the PDF (including appendix numbering such as A1, A2), and
+  \item section, equation, figure and table numbers like the PDF (including appendix numbering such as A1, A2; in a thesis
+        or book with chapters they are numbered by chapter: Figure 2.1, Table 5.3), and
         \verb|\ref|, \verb|\eqref|, \verb|\autoref| and \verb|\cref| turned into those numbers;
   \item \textbf{the same reference list and citations as your PDF} (see below);
   \item real, editable Word tables, also for regression tables (Stata \texttt{esttab} output, panel headings with
@@ -575,12 +576,25 @@ An \emph{editable} Word document, not a picture of the PDF:
         margins and paper size from \texttt{geometry}. The line spacing is chosen so the lines are as far apart as in the PDF,
         so Word may show, for example, 1.3 for \verb|\onehalfspacing| (Word's own ``single'' is already wider than LaTeX's);
   \item an academic Word style: Times New Roman, black headings, booktabs-like table rules, A4.
+  \item \textbf{Beamer presentations} as a handout: each slide's title becomes a heading, followed by its text, lists,
+        blocks (with a bold title line) and equations. The title slide and an outline slide are left out (Word shows the title
+        at the top), and so are speaker notes; overlays (\verb|\pause|, \verb|<2->|, \verb|\only|) are ignored, so every step of a
+        slide is shown.
+  \item \textbf{framed boxes} (\texttt{tcolorbox}, your own boxes made with \verb|\newtcolorbox| such as a ``Tip'' or ``Note'' box,
+        \texttt{mdframed}, \texttt{framed}) as their title in bold followed by their text; \verb|\endnote|s as Word footnotes;
+        \texttt{enumitem} lists (also your own \verb|\newlist| lists) with labels such as \verb|label=(\alph*)|; the text of a
+        \texttt{titlepage}. Layout-only code (\verb|\titleformat|, \verb|\setlength|, running heads, a preamble that redefines
+        \texttt{tabular} or \verb|\parencite|) is ignored for Word, so it can no longer stop the export. Line-spacing and alignment
+        environments (\texttt{doublespacing}, \texttt{singlespace}, \texttt{FlushRight}) and decorative-font commands keep their text.
+  \item a reference entry Word's converter cannot read (for example \verb|@Misc{,| without a citation key, which Biber simply
+        skips) no longer stops the export: it is left out of the Word file and named in \ui{Logs}. Your \texttt{.bib} file is not changed.
 \end{itemize}
 \paragraph{References and citations.} Folio takes the reference list exactly as LaTeX made it for the PDF: your own
 \verb|thebibliography| list, or the list BibTeX wrote with your \verb|\bibliographystyle| (the \texttt{.bbl} file of the last
 PDF compile). Citations are written the way \texttt{natbib} prints them in the PDF, for example \verb|\citet| as
 \emph{Hertel et al.\ (2001)} and \verb|\citep[p.~5]{a,b}| as \emph{(Smith, 2001; Brown, 2002, p.~5)}, with your package
-options (round or square brackets, numbers, sort\&compress). So compile the PDF at least once before the Word file, or simply
+options (round or square brackets, numbers, sort\&compress), and with the economics styles such as \texttt{aer} exactly as in the
+PDF, e.g.\ \emph{(Baier and Bergstrand, 2007a,b)}. A date set with \verb|\today| shows the same date as the PDF. So compile the PDF at least once before the Word file, or simply
 choose \ui{PDF + Word}. Without a PDF compile (or after adding new citations), Folio formats the list from your \texttt{.bib}
 file instead and says so in the problems list. \texttt{biblatex} documents always use the \texttt{.bib} route.
 
@@ -596,6 +610,11 @@ run \cmd{pandoc -o reference.docx --print-default-data-file reference.docx} and 
 Decorative layout (coloured boxes, custom page designs, icon fonts) is simplified. Equation numbers sit just after the
 equation rather than at the right margin. Always \textbf{close the \texttt{.docx} in Word} before compiling again, because
 Word locks the file; Folio reminds you if it is open.
+
+If a part of the document that holds text cannot be converted (for example a box made with a package Pandoc does not know),
+Folio does not drop it silently: the \ui{Logs} panel says \emph{Some parts could not be converted and are missing from the Word
+file} and names the environment or command, so you can check those places in Word. Spacing, font sizes, colours and icons that
+Word has no use for are left out without a message.
 
 %---------------------------------------------------------------------------------------------------
 \section{Downloading, printing and sharing}
